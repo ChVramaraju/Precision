@@ -147,7 +147,7 @@ Precision/
 │           ├── services/    # application use cases
 │           ├── repositories/# persistence access
 │           ├── db/          # models and migrations (Nikhil)
-│           ├── integrations/# AI, documents and storage adapters (Sanjay)
+│           ├── integrations/# AI/documents (Sanjay) and storage (Ramaraju) adapters
 │           ├── workers/     # conditional background jobs
 │           └── observability/
 ├── packages/
@@ -192,7 +192,7 @@ Frameworks, APIs, models, external services, templates and AI-assisted component
 
 ## Repository architecture
 
-The canonical proposed modular monorepo structure is documented in [Folder Architecture](docs/architecture/FOLDER_ARCHITECTURE.md). The currently tracked application directories contain README anchors only; the nested application source tree and runtime code have not yet been created. This is a target architecture, not an implementation claim.
+The canonical modular monorepo structure is governed by [ADR-008](docs/architecture/ADR-008-CANONICAL-FOLDER-BOUNDARIES.md) (accepted by the project lead; final freeze pending workstream sign-offs and branch governance) and detailed in [Folder Architecture](docs/architecture/FOLDER_ARCHITECTURE.md). Backend and shared directories on this branch contain README anchors only — no runtime application code has been implemented. Frontend nested anchors belong on `sanjeeth/frontend` (PR #2), AI/document integration anchors belong on `sanjay/ai-ml` (PR #3), and database anchors belong on `nikhil/db` (PR #4).
 
 ## Extended engineering documentation
 

@@ -17,7 +17,6 @@ These instructions apply to AI coding assistants and contributors working in thi
 ## Architecture boundaries
 - Frontend: `apps/web`.
 - Backend/API: `apps/api`.
-- Shared contracts: `packages/contracts`.
 - Infrastructure and cross-app tests: `infra/` and `tests/`.
 - AI orchestration, model adapters and document-processing interfaces are owned by the backend integration boundary under `apps/api/app/integrations/`; isolate deployable workers only when an evaluated workload requires them.
 - Database models and migrations: `apps/api/app/db/{models,migrations}/`.

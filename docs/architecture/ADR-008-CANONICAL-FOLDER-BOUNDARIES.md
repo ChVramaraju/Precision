@@ -33,7 +33,7 @@ The repository's initial README and AI coding instructions described conflicting
 - [ ] AI/ML owner sign-off recorded in PR #3.
 - [ ] Database owner sign-off recorded in PR #4.
 - [ ] Branch protection/rulesets enabled and verified for `main` and `develop`.
-- [ ] Existing `main` history reconciled into the integration flow through reviewable PRs.
-- [x] Corrected backend documentation commit passed Quality Gates workflow run #13.
+- [x] Branch history reconciliation: existing `main` history merged into `develop` via [PR #5](https://github.com/ChVramaraju/Precision/pull/5) (`7d11f8f`).
+- [x] Corrected backend documentation commit passed Quality Gates workflow run #13 (`80d10aa`; ADR commit `fe2046f` also passed run `52915193825`).
 
 The folder boundaries are the accepted project-lead baseline. Do not describe the architecture as fully frozen until all remaining gates are complete.
