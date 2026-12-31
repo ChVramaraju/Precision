@@ -1,12 +1,13 @@
 # Precision Repository and Folder Architecture
 
 ## Decision status
-Proposed monorepo layout for cross-workstream review. The tracked directory anchors establish the structure; they do not imply application code is implemented.
+Proposed monorepo layout for team review. This PR establishes the architectural boundaries and tracked directory anchors; it does not claim application modules are implemented.
 
 ## Architecture decision
-Use a modular monorepo. Deployable applications live in `apps/`; shared language-neutral contracts in `packages/`; infrastructure in `infra/`; cross-application quality assets in `tests/`. Start with a modular monolith, not speculative microservices.
+Use a modular monorepo with independently owned frontend, backend, database, AI and shared-contract areas. Keep deployable applications under `apps/`, reusable cross-app contracts under `packages/`, infrastructure under `infra/`, and quality assets under `tests/`.
 
-## Target tree
+## Target repository tree
+
 ```text
 Precision/
 ├── apps/
@@ -17,7 +18,10 @@ Precision/
 │   │   │   │   ├── (marketing)/
 │   │   │   │   ├── (auth)/
 │   │   │   │   └── (workspace)/
-│   │   │   ├── components/{ui,layout,shared}/
+│   │   │   ├── components/
+│   │   │   │   ├── ui/
+│   │   │   │   ├── layout/
+│   │   │   │   └── shared/
 │   │   │   ├── features/
 │   │   │   │   ├── projects/
 │   │   │   │   ├── source-intake/
@@ -29,71 +33,106 @@ Precision/
 │   │   │   │   ├── preview-studio/
 │   │   │   │   ├── decisions/
 │   │   │   │   └── exports/
-│   │   │   ├── hooks/  ├── lib/  ├── stores/
-│   │   │   ├── styles/ └── types/
+│   │   │   ├── hooks/
+│   │   │   ├── lib/
+│   │   │   ├── stores/
+│   │   │   ├── styles/
+│   │   │   └── types/
 │   │   └── tests/
 │   └── api/
 │       ├── app/
-│       │   ├── api/v1/endpoints/
-│       │   ├── core/  ├── domain/
-│       │   │   ├── projects/  ├── requirements/
-│       │   │   ├── evidence/  ├── decisions/  └── versions/
-│       │   ├── schemas/  ├── services/  ├── repositories/
-│       │   ├── db/{models,migrations}/
-│       │   ├── integrations/{ai,documents,storage}/
-│       │   ├── workers/  └── observability/
+│       │   ├── api/v1/
+│       │   │   └── endpoints/
+│       │   ├── core/
+│       │   ├── domain/
+│       │   │   ├── projects/
+│       │   │   ├── requirements/
+│       │   │   ├── evidence/
+│       │   │   ├── decisions/
+│       │   │   └── versions/
+│       │   ├── schemas/
+│       │   ├── services/
+│       │   ├── repositories/
+│       │   ├── db/
+│       │   │   ├── models/
+│       │   │   └── migrations/
+│       │   ├── integrations/
+│       │   │   ├── ai/
+│       │   │   ├── documents/
+│       │   │   └── storage/
+│       │   ├── workers/
+│       │   └── observability/
 │       └── tests/
-├── packages/contracts/{openapi,schemas,examples}/
-├── infra/{docker,deployment,monitoring}/
-├── tests/{e2e,contract,fixtures,evaluation}/
+├── packages/
+│   └── contracts/
+│       ├── openapi/
+│       ├── schemas/
+│       └── examples/
+├── infra/
+│   ├── docker/
+│   ├── deployment/
+│   └── monitoring/
+├── tests/
+│   ├── e2e/
+│   ├── contract/
+│   ├── fixtures/
+│   └── evaluation/
 ├── docs/
 ├── scripts/
-└── root governance and configuration files
+├── .github/
+└── root configuration and governance files
 ```
 
-## Frontend boundaries — apps/web
-- Next.js App Router owns route composition, layouts and route-level loading/error boundaries.
+## Frontend boundaries — `apps/web`
+- Next.js App Router owns route composition, layouts, loading and error boundaries.
 - Feature folders own feature-specific components, hooks, schemas and API adapters.
-- `components/ui` contains reusable primitives; product-specific UI stays in feature folders.
-- `lib` contains cross-feature infrastructure such as API client and auth helpers.
-- `stores` is for client interaction state; server data belongs in the query/cache layer.
-- Keep route files thin and compose features rather than placing business logic in pages.
-- API types should be generated or validated from shared contracts.
+- `components/ui` contains reusable primitives; product-specific components belong in feature folders.
+- `lib` contains cross-feature infrastructure such as API client, auth helpers and utilities.
+- `stores` is for client-side interaction state only; server data belongs in the query/cache layer.
+- Keep route files thin. Compose features rather than placing business logic in pages.
+- Do not duplicate backend validation rules; consume shared/generated contracts.
 
-Route groups: `(marketing)` for public pages, `(auth)` for identity flows, and `(workspace)` for authenticated project workflows.
+Suggested route groups:
+- `(marketing)`: public landing and product information.
+- `(auth)`: sign-in, sign-up and callback flows.
+- `(workspace)`: authenticated dashboard, projects and project workbench.
 
-## Backend boundaries — apps/api
-- `api/v1/endpoints`: HTTP transport only.
+## Backend boundaries — `apps/api`
+- `api/v1/endpoints`: HTTP transport only; parse, authorize and call application services.
 - `domain`: product rules and invariants, independent of FastAPI and provider SDKs.
-- `schemas`: Pydantic request/response DTOs and validated payloads.
+- `schemas`: Pydantic request/response DTOs and validated internal payloads.
 - `services`: application use cases and orchestration.
-- `repositories`: persistence access.
-- `db/models` and `db/migrations`: ORM models and versioned migrations.
-- `integrations`: AI, document and storage adapters.
-- `workers`: asynchronous extraction, analysis and export jobs.
+- `repositories`: persistence interfaces and query implementations.
+- `db/models` and `db/migrations`: SQLAlchemy models and versioned migrations.
+- `integrations`: external AI, document and storage adapters.
+- `workers`: asynchronous document processing, analysis and export jobs.
 - `core`: settings, security primitives and dependency wiring.
-- `observability`: structured logging, metrics and tracing.
+- `observability`: safe structured logging, metrics and tracing setup.
 
-Avoid circular imports and route-to-route calls. Domain code must not depend on FastAPI or concrete providers.
+Avoid circular imports and route-to-route calls. Domain code must not depend on FastAPI or a concrete provider.
 
-## Shared contracts
-The backend owns authoritative runtime validation. Publish OpenAPI and language-neutral examples in `packages/contracts`, then generate or validate frontend types from the API contract. Do not hand-maintain competing schemas.
+## Shared contracts — `packages/contracts`
+The API owns authoritative runtime validation. Publish OpenAPI and language-neutral examples here, then generate or validate TypeScript client types from the API contract. Do not maintain two manually drifting definitions of the same payload.
 
 ## AI and document processing
-AI orchestration belongs behind backend integration interfaces. Keep prompts, model adapters, validators and evaluation assets versioned. Isolate document parsing from API request handlers. Model output is untrusted until schema, evidence and deterministic checks pass.
+AI orchestration is a backend integration boundary. Keep prompts, model adapters, validators and evaluation assets in the AI workstream with explicit versioning. Document parsing must be isolated from request handlers. Model output is untrusted until schema, evidence and deterministic checks pass.
 
 ## Database ownership
-Migrations and persistence models live under `apps/api/app/db`; design documentation lives under `docs/database`. Nikhil owns schema and persistence changes on `nikhil/db`, coordinated with backend contracts.
+Database migrations and persistence models live under `apps/api/app/db`; database design documentation remains under `docs/database`. Nikhil owns schema and persistence changes on `nikhil/db`, coordinated with backend contracts.
 
-## Testing
-- Unit tests near the module or in app-local test folders.
+## Testing placement
+- Unit tests near the module they exercise or in app-local test folders.
 - Cross-service contract tests in `tests/contract`.
 - Browser journeys in `tests/e2e`.
-- AI datasets and evaluators in `tests/evaluation`.
-- Synthetic, sanitized fixtures only in `tests/fixtures`.
+- AI quality datasets and evaluators in `tests/evaluation`.
+- Sanitized fixtures only in `tests/fixtures`; never commit customer documents or secrets.
 
-## Configuration
-Frontend package manifest and lockfile belong to `apps/web` unless a root workspace is adopted and documented. Backend Python project configuration belongs to `apps/api`. Pin dependencies and commit lockfiles. Keep real environment files untracked.
+## Configuration and dependency boundaries
+- Frontend package manifest and lockfile belong to `apps/web` unless a root workspace is adopted and documented.
+- Backend Python project configuration belongs to `apps/api`.
+- Pin dependencies and commit lockfiles.
+- Keep local environment files untracked; update `.env.example` when configuration changes.
+- No production secrets, customer data, generated uploads, build output or local caches in Git.
 
 ## Ownership
 | Area | Owner | Branch |
@@ -102,15 +141,15 @@ Frontend package manifest and lockfile belong to `apps/web` unless a root worksp
 | API and integration | Venkata Rama Raju Chekuri | `ramaraju/backend` |
 | AI/ML and document intelligence | Boda Sanjay Kumar | `sanjay/ai-ml` |
 | Database and migrations | Nikhil Yadav Daddala | `nikhil/db` |
-| Integration | All owners, coordinated by team lead | `develop` |
+| Cross-workstream integration | Team lead with all owners | `develop` |
 
 ## Implementation sequence
-1. Review and freeze this architecture.
-2. Create app/package skeletons and minimal configuration.
-3. Agree API and database contracts.
-4. Implement frontend foundation first.
-5. Build backend, database and AI workstreams against agreed contracts.
-6. Integrate and verify in `develop`.
+1. Review and freeze this folder architecture.
+2. Create app and package skeletons with minimal configuration.
+3. Agree shared API and database contracts.
+4. Implement frontend foundation first, using mocked or generated contracts only where clearly labelled.
+5. Build backend and database workstreams in parallel against frozen contracts.
+6. Integrate into `develop`, run all quality gates, and only then plan release.
 
 ## Non-goals
-Do not create empty microservices, separate deployables for every domain, speculative event buses or premature plugin systems. Split services only when measured scaling, isolation or team needs justify it.
+Do not create empty microservices, separate deployables for every domain, speculative event buses, or premature plugin systems. Start as a modular monolith with clear boundaries. Split services only when measured scaling, isolation or team needs justify it.

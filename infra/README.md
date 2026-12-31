@@ -6,4 +6,4 @@ Infrastructure-as-code and deployment support belong here as the project adopts 
 - `deployment/`: environment-specific deployment configuration.
 - `monitoring/`: dashboards, alert rules and operational configuration.
 
-Do not commit credentials, state files, production data or generated secrets. Add infrastructure only when a real deployment requirement exists.
+Do not commit credentials, state files, production data or generated secrets. Keep local, staging and production configuration separate. Add infrastructure only when a real deployment requirement exists.

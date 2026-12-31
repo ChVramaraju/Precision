@@ -135,46 +135,31 @@ See [docs/architecture/TECH_STACK.md](docs/architecture/TECH_STACK.md) and [docs
 ## Repository map
 
 ```text
-precision/
+Precision/
 ├── apps/
 │   ├── web/                 # Next.js frontend (Sanjeeth)
-│   └── api/                 # FastAPI application (Ramaraju)
-├── services/
-│   ├── ai-engine/           # extraction, classification, evidence, models (Sanjay)
-│   ├── document-worker/     # optional PDF/OCR pipeline (Sanjay)
-│   └── background-worker/  # optional Redis/ARQ jobs
+│   └── api/                 # FastAPI modular monolith (Ramaraju)
+│       └── app/
+│           ├── api/v1/      # HTTP transport and endpoints
+│           ├── core/        # settings, security and dependency wiring
+│           ├── domain/      # framework-independent product rules
+│           ├── schemas/     # Pydantic request/response contracts
+│           ├── services/    # application use cases
+│           ├── repositories/# persistence access
+│           ├── db/          # models and migrations (Nikhil)
+│           ├── integrations/# AI, documents and storage adapters (Sanjay)
+│           ├── workers/     # conditional background jobs
+│           └── observability/
 ├── packages/
-│   ├── contracts/           # API/OpenAPI and shared contract artifacts
-│   ├── shared-schemas/      # shared JSON schemas / generated types
-│   └── design-tokens/       # shared design tokens
-├── database/
-│   ├── migrations/
-│   ├── seeds/
-│   └── policies/
+│   └── contracts/           # OpenAPI, schemas and examples
+├── infra/                   # local, deployment and monitoring assets
+├── tests/                   # cross-app E2E, contract, fixtures and evaluation
 ├── docs/
-│   ├── product/
-│   ├── architecture/
-│   ├── engineering/
-│   ├── ai/
-│   ├── database/
-│   ├── security/
-│   ├── testing/
-│   └── delivery/
-├── infra/
-│   ├── docker/
-│   └── deployment/
 ├── scripts/
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   └── workflows/
-├── .env.example
-├── AGENTS.md
-├── CONTRIBUTING.md
-├── README.md
-└── SECURITY.md
+└── .github/
 ```
 
-This is the target layout. Directories for a technology or service are added when implementation starts; unused frameworks must not be represented as implemented.
+This is the canonical target layout. Only create modules and worker processes when implementation requires them. The AI/document integration boundary stays inside the API modular monolith initially; extract a separately deployed worker only when measured workload, isolation or scaling needs justify it. Database migrations remain beside backend persistence code under `apps/api/app/db/migrations`.
 
 ## Getting started
 
@@ -207,7 +192,7 @@ Frameworks, APIs, models, external services, templates and AI-assisted component
 
 ## Repository architecture
 
-The proposed modular monorepo structure is documented in [Folder Architecture](docs/architecture/FOLDER_ARCHITECTURE.md). The initial tracked application and infrastructure directory anchors are under `apps/`, `packages/`, `infra/`, `tests/` and `scripts/`. This architecture is awaiting cross-workstream review; it is not yet an implementation claim.
+The canonical proposed modular monorepo structure is documented in [Folder Architecture](docs/architecture/FOLDER_ARCHITECTURE.md). The currently tracked application directories contain README anchors only; the nested application source tree and runtime code have not yet been created. This is a target architecture, not an implementation claim.
 
 ## Extended engineering documentation
 

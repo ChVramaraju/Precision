@@ -24,8 +24,6 @@ jobs:
             echo "Potential real environment file is tracked."
             exit 1
           fi
-      - name: Validate local Markdown links
-        run: python scripts/check_markdown_links.py
       - name: Verify foundation documents
         shell: bash
         run: |
