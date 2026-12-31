@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 interface PrecisionEmblemProps {
@@ -8,13 +9,13 @@ interface PrecisionEmblemProps {
 }
 
 /**
- * Refined Precision brand emblem matching the approved Screenshot 04 identity:
+ * Official Precision brand emblem:
  * - Three fanned luminous magenta-to-gold blueprint sheets
  * - Folded top-right amber corner & crisp glowing checkmarks
  * - Embedded wireframe mini-card
- * - Bold slanted champagne-gold "P" monogram overlapping front-center (optional)
+ * - Optional slanted champagne-gold "P" monogram overlapping front-center
  * - Blazing electric-magenta & molten-gold orbital arc sweeping around the emblem
- * Pure Precision identity — zero legacy sub-brands.
+ * Uses React useId() so multiple emblems never collide on SVG <defs> IDs.
  */
 export function PrecisionEmblem({
   className,
@@ -22,6 +23,17 @@ export function PrecisionEmblem({
   decorative = true,
   showMonogram = false,
 }: PrecisionEmblemProps) {
+  const rawId = useId();
+  const uid = rawId.replace(/:/g, "");
+  const softGlowId = `${uid}-soft-glow`;
+  const goldGlowId = `${uid}-gold-glow`;
+  const frontEdgeId = `${uid}-front-edge`;
+  const backMagentaId = `${uid}-back-magenta`;
+  const frontFillId = `${uid}-front-fill`;
+  const orbitId = `${uid}-orbit`;
+  const foldId = `${uid}-fold`;
+  const monogramId = `${uid}-monogram-p`;
+
   return (
     <svg
       width={size}
@@ -34,14 +46,14 @@ export function PrecisionEmblem({
       aria-hidden={decorative ? true : undefined}
     >
       <defs>
-        <filter id="prec-soft-glow" x="-40%" y="-40%" width="180%" height="180%">
+        <filter id={softGlowId} x="-40%" y="-40%" width="180%" height="180%">
           <feGaussianBlur stdDeviation="4.5" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        <filter id="prec-gold-glow" x="-50%" y="-50%" width="200%" height="200%">
+        <filter id={goldGlowId} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="6" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
@@ -49,7 +61,7 @@ export function PrecisionEmblem({
           </feMerge>
         </filter>
         <linearGradient
-          id="prec-front-edge"
+          id={frontEdgeId}
           x1="76"
           y1="20"
           x2="188"
@@ -62,7 +74,7 @@ export function PrecisionEmblem({
           <stop offset="100%" stopColor="#A6208F" />
         </linearGradient>
         <linearGradient
-          id="prec-back-magenta"
+          id={backMagentaId}
           x1="28"
           y1="40"
           x2="112"
@@ -74,7 +86,7 @@ export function PrecisionEmblem({
           <stop offset="100%" stopColor="#260626" stopOpacity="0.96" />
         </linearGradient>
         <linearGradient
-          id="prec-front-fill"
+          id={frontFillId}
           x1="82"
           y1="24"
           x2="180"
@@ -86,7 +98,7 @@ export function PrecisionEmblem({
           <stop offset="100%" stopColor="#140416" stopOpacity="0.97" />
         </linearGradient>
         <linearGradient
-          id="prec-orbit"
+          id={orbitId}
           x1="18"
           y1="126"
           x2="246"
@@ -100,7 +112,7 @@ export function PrecisionEmblem({
           <stop offset="100%" stopColor="#FFF5DC" stopOpacity="0.08" />
         </linearGradient>
         <linearGradient
-          id="prec-fold"
+          id={foldId}
           x1="146"
           y1="18"
           x2="184"
@@ -112,7 +124,7 @@ export function PrecisionEmblem({
           <stop offset="100%" stopColor="#E062A8" />
         </linearGradient>
         <linearGradient
-          id="prec-monogram-p"
+          id={monogramId}
           x1="96"
           y1="100"
           x2="156"
@@ -128,7 +140,7 @@ export function PrecisionEmblem({
       {/* Back left orbital arc */}
       <path
         d="M36 128 C26 76, 86 38, 166 42"
-        stroke="url(#prec-orbit)"
+        stroke={`url(#${orbitId})`}
         strokeWidth="2.2"
         strokeLinecap="round"
         opacity="0.45"
@@ -142,7 +154,7 @@ export function PrecisionEmblem({
           width="84"
           height="108"
           rx="11"
-          fill="url(#prec-back-magenta)"
+          fill={`url(#${backMagentaId})`}
           stroke="#F05ED0"
           strokeOpacity="0.88"
           strokeWidth="1.8"
@@ -168,17 +180,17 @@ export function PrecisionEmblem({
       {/* Hero front folded-corner sheet */}
       <path
         d="M84 22 H152 L184 54 V134 C184 141.7 177.7 148 170 148 H84 C76.3 148 70 141.7 70 134 V36 C70 28.3 76.3 22 84 22 Z"
-        fill="url(#prec-front-fill)"
-        stroke="url(#prec-front-edge)"
+        fill={`url(#${frontFillId})`}
+        stroke={`url(#${frontEdgeId})`}
         strokeWidth="2.8"
         strokeLinejoin="round"
-        filter="url(#prec-soft-glow)"
+        filter={`url(#${softGlowId})`}
       />
 
       {/* Blazing folded corner flap */}
       <path
         d="M152 22 V45 C152 50 156 54 161 54 H184 L152 22 Z"
-        fill="url(#prec-fold)"
+        fill={`url(#${foldId})`}
         stroke="#FFF6DF"
         strokeOpacity="0.85"
         strokeWidth="1.1"
@@ -256,11 +268,11 @@ export function PrecisionEmblem({
       {/* Front blazing molten-gold & magenta orbital ribbon */}
       <path
         d="M28 128 C52 172, 198 178, 228 106 C236 86, 224 68, 200 60"
-        stroke="url(#prec-orbit)"
+        stroke={`url(#${orbitId})`}
         strokeWidth="5"
         strokeLinecap="round"
         fill="none"
-        filter="url(#prec-gold-glow)"
+        filter={`url(#${goldGlowId})`}
       />
       <path
         d="M28 128 C52 172, 198 178, 228 106"
@@ -271,20 +283,20 @@ export function PrecisionEmblem({
         fill="none"
       />
 
-      {/* Signature Screenshot 04 slanted glowing "P" monogram overlapping lower-center */}
+      {/* Signature slanted glowing "P" monogram overlapping lower-center */}
       {showMonogram ? (
-        <g transform="translate(88 104) skewX(-13)" filter="url(#prec-gold-glow)">
+        <g transform="translate(88 104) skewX(-13)" filter={`url(#${goldGlowId})`}>
           <path
             d="M16 74 L30 12 H66 C82 12 90 21 88 36 C86 50 75 58 58 58 H36 L32 74 Z M40 45 H56 C65 45 71 41 72 34 C73 28 69 25 61 25 H45 Z"
             fill="#2A092B"
             fillOpacity="0.88"
-            stroke="url(#prec-monogram-p)"
+            stroke={`url(#${monogramId})`}
             strokeWidth="3.8"
             strokeLinejoin="round"
           />
           <path
             d="M16 74 L30 12 H66 C82 12 90 21 88 36 C86 50 75 58 58 58 H36 L32 74 Z M40 45 H56 C65 45 71 41 72 34 C73 28 69 25 61 25 H45 Z"
-            fill="url(#prec-monogram-p)"
+            fill={`url(#${monogramId})`}
             fillOpacity="0.22"
           />
         </g>
@@ -306,7 +318,7 @@ interface PrecisionGlyphProps {
   tone?: "dark" | "auto";
 }
 
-/** Compact 4-pixel ascending cluster glyph matching Screenshot 04's glowing wordmark spark. */
+/** Compact 4-pixel ascending cluster glyph matching the Precision brand icon. */
 export function PrecisionGlyph({ className, size = 24, tone = "dark" }: PrecisionGlyphProps) {
   return (
     <svg
@@ -361,27 +373,28 @@ interface PrecisionWordmarkProps {
   tone?: "dark" | "auto";
 }
 
-/** Official Precision wordmark (slanted metallic champagne-rose hero styling matching Screenshot 04). */
+/** Official Precision wordmark (unified Newsreader editorial italic identity across all sizes). */
 export function PrecisionWordmark({
   className,
   size = "md",
   showTagline = false,
   tone = "auto",
 }: PrecisionWordmarkProps) {
-  const glyphSize = size === "hero" ? 42 : size === "sm" ? 20 : 26;
+  const glyphSize = size === "hero" ? 38 : size === "sm" ? 20 : 26;
 
   if (size === "hero") {
     return (
       <span className={cn("inline-flex flex-col items-center", className)}>
-        <span className="inline-flex items-center gap-3">
+        <span className="inline-flex items-center gap-2.5 sm:gap-3.5">
           <PrecisionGlyph
             size={glyphSize}
             tone="dark"
-            className="-skew-x-6 drop-shadow-[0_0_16px_rgba(255,190,99,0.55)]"
+            className="size-7 -skew-x-6 drop-shadow-[0_0_16px_rgba(255,190,99,0.55)] sm:size-9 md:size-[42px]"
           />
           <span
-            className="font-sans text-5xl font-bold italic leading-none tracking-[-0.03em] sm:text-6xl md:text-[74px]"
+            className="font-display font-semibold italic leading-[0.95] tracking-[-0.025em]"
             style={{
+              fontSize: "clamp(2.25rem, min(6.2vw, 10.5vh), 4.75rem)",
               background:
                 "linear-gradient(180deg, #FFF7E4 0%, #FFE0A4 46%, #F1A4B8 78%, #D86DB4 100%)",
               WebkitBackgroundClip: "text",
@@ -393,9 +406,9 @@ export function PrecisionWordmark({
           </span>
         </span>
         {showTagline ? (
-          <span className="mt-3.5 inline-flex w-full max-w-md items-center gap-3.5">
+          <span className="mt-2.5 inline-flex w-full max-w-[22rem] items-center gap-3 sm:mt-3.5 sm:max-w-md sm:gap-3.5">
             <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#FFBE63]/80 to-[#FFE0A4]" />
-            <span className="font-mono text-[11px] font-medium uppercase tracking-[0.26em] text-[#FFE8BC] sm:text-xs">
+            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-[#FFE8BC] sm:text-xs sm:tracking-[0.26em]">
               From complexity to clarity.
             </span>
             <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#FFBE63]/80 to-[#FFE0A4]" />

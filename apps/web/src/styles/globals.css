@@ -632,30 +632,6 @@
   box-shadow: 0 0 14px rgb(255 186 90 / 0.6);
 }
 
-.cinematic-panel {
-  background: linear-gradient(155deg, rgb(42 20 48 / 0.68), rgb(18 11 22 / 0.78));
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes precision-pulse-ring {
-    0%,
-    100% {
-      opacity: 0.45;
-      transform: scale(0.985);
-    }
-    50% {
-      opacity: 0.9;
-      transform: scale(1.015);
-    }
-  }
-
-  .cinematic-pulse {
-    animation: precision-pulse-ring 3.6s ease-in-out infinite;
-  }
-}
-
 /* Forced Colors / High Contrast Mode support */
 @media (forced-colors: active) {
   :where(

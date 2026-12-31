@@ -11,8 +11,8 @@ export interface SceneMetadata {
 /** Total runtime of the continuous 5-transformation cinematic introduction (seconds). */
 export const INTRO_TOTAL_DURATION = 33.0;
 
-/** Time at which Part A cleanly exits and Part B reveals the real landing page. */
-export const INTRO_APP_HANDOFF_START = 29.85;
+/** Time at which Part A has exited and the theme bridge prepares the landing page reveal. */
+export const INTRO_APP_HANDOFF_START = 30.15;
 
 export const INTRO_SCENES: readonly SceneMetadata[] = [
   { id: 1, label: "Terrain", start: 0.0, end: 5.8, anchor: 2.6 },
@@ -59,17 +59,23 @@ export interface TimelineSample {
   readonly transitionEnergy: number;
   readonly envWeights: readonly [number, number, number, number, number];
   readonly scene1Text: number;
+  readonly scene1Hairline: number;
   readonly scene2Text: number;
+  readonly scene2Detail: number;
   readonly scene3Text: number;
   readonly scene3Cards: number;
   readonly scene3StreamProgress: number;
   readonly scene3CoreGlow: number;
   readonly scene4Text: number;
   readonly scene4Card: number;
+  readonly scene4Items: number;
   readonly scene5Brand: number;
   readonly scene5Portal: number;
+  readonly scene5Beam: number;
+  readonly stageFade: number;
   readonly appReveal: number;
   readonly ambientBlend: number;
+  readonly focusDist: number;
   readonly camX: number;
   readonly camY: number;
   readonly camZ: number;
@@ -80,17 +86,17 @@ export interface TimelineSample {
 }
 
 /**
- * Sample every full-world particle morph, camera pose, ambient lighting wash,
- * filament pulse, and DOM overlay curve from one continuous master clock.
+ * Sample every full-world particle morph, camera pose, focal depth, ambient lighting wash,
+ * filament draw curve, and DOM overlay curve from one continuous master clock.
  */
 export function sampleTimeline(rawTime: number): TimelineSample {
   const t = Math.max(0, Math.min(INTRO_TOTAL_DURATION, Number.isFinite(rawTime) ? rawTime : 0));
 
-  const m01 = smootherstep(4.4, 7.2, t);
-  const m12 = smootherstep(10.8, 13.5, t);
-  const m23 = smootherstep(17.6, 20.4, t);
-  const m34 = smootherstep(23.7, 26.5, t);
-  const m45 = smootherstep(29.6, 31.8, t);
+  const m01 = smootherstep(4.5, 6.95, t);
+  const m12 = smootherstep(10.85, 13.3, t);
+  const m23 = smootherstep(17.65, 20.15, t);
+  const m34 = smootherstep(23.75, 26.25, t);
+  const m45 = smootherstep(29.55, 31.15, t);
 
   const transitionEnergy = Math.min(
     1,
@@ -114,34 +120,41 @@ export function sampleTimeline(rawTime: number): TimelineSample {
   const w4 = m34;
 
   const camX =
-    w0 * (Math.sin(t * 0.25) * 0.65) +
-    w1 * (-0.35 + Math.sin(t * 0.19) * 0.35) +
-    w2 * (Math.sin(t * 0.2) * 0.42) +
-    w3 * (-0.7 + Math.cos(t * 0.16) * 0.2) +
-    w4 * Math.sin(t * 0.14) * 0.16;
+    w0 * (Math.sin(t * 0.22) * 0.65) +
+    w1 * (-0.36 + Math.sin(t * 0.19) * 0.26) +
+    w2 * (Math.sin(t * 0.22) * 0.42) +
+    w3 * (-0.62 + Math.cos(t * 0.16) * 0.18) +
+    w4 * Math.sin(t * 0.14) * 0.14;
 
   const camY =
-    w0 * (1.95 - smoothstep(0.0, 4.4, t) * 0.38) +
-    w1 * 0.32 +
-    w2 * (0.18 + Math.sin(t * 0.22) * 0.15) +
-    w3 * 1.42 +
-    w4 * (0.45 - m45 * 0.45);
+    w0 * (2.32 - smoothstep(0.0, 4.5, t) * 0.78) +
+    w1 * 0.26 +
+    w2 * (0.42 + Math.sin(t * 0.2) * 0.1) +
+    w3 * 1.44 +
+    w4 * (0.48 - m45 * 0.56);
 
   const camZ =
-    w0 * (11.6 - smoothstep(0.0, 4.4, t) * 1.95) +
-    w1 * 10.6 +
-    w2 * 10.8 +
-    w3 * 11.2 +
-    w4 * (10.6 - m45 * 0.85);
+    w0 * (12.5 - smoothstep(0.0, 4.5, t) * 2.65) +
+    w1 * (10.6 - smoothstep(6.2, 10.6, t) * 0.65) +
+    w2 * 10.05 +
+    w3 * 11.05 +
+    w4 * (10.55 - m45 * 0.85);
 
-  const lookX = w1 * -0.15 + w3 * 0.2;
-  const lookY = w0 * -0.35 + w1 * 0.08 + w2 * 0.08 + w3 * -0.05 + w4 * 0.02;
-  const lookZ = w0 * -1.4 + w3 * -0.35;
+  const lookX = w1 * -0.22 + w3 * 0.22;
+  const lookY = w0 * -0.45 + w1 * 0.08 + w2 * 0.36 + w3 * -0.04 + w4 * 0.04;
+  const lookZ = w0 * -1.4 + w3 * -0.32;
 
-  // Generous centered Screenshot 04 climax window (strictly 0 once appReveal starts!)
-  const scene5Brand = windowFade(t, 26.25, 27.1, 29.0, 29.65);
-  const scene5Portal = windowFade(t, 26.45, 27.3, 29.0, 29.65);
-  const appReveal = smoothstep(INTRO_APP_HANDOFF_START, 32.0, t);
+  // Dynamic optical focal plane distance per scene (shallow depth-of-field bokeh)
+  const focusDist = w0 * 10.2 + w1 * 9.2 + w2 * 9.95 + w3 * 10.6 + w4 * 10.3;
+
+  // Settled Scene 5 climax ending strictly before appReveal begins
+  const scene5Brand = windowFade(t, 26.15, 27.35, 29.25, 29.95);
+  const scene5Portal = windowFade(t, 26.5, 27.55, 29.25, 29.95);
+  const scene5Beam = smoothstep(26.65, 27.95, t) * (1 - smoothstep(29.25, 29.95, t));
+
+  // Two-beat handoff: dark universe opens cleanly to porcelain before landing rises (29.60 -> 32.05)
+  const stageFade = 1 - smootherstep(29.6, 30.65, t);
+  const appReveal = smootherstep(INTRO_APP_HANDOFF_START, 32.05, t);
 
   return {
     time: t,
@@ -154,18 +167,24 @@ export function sampleTimeline(rawTime: number): TimelineSample {
     m45,
     transitionEnergy,
     envWeights: [w0, w1, w2, w3, w4],
-    scene1Text: windowFade(t, 0.75, 1.65, 3.65, 4.45),
-    scene2Text: windowFade(t, 7.25, 8.15, 10.05, 10.85),
-    scene3Text: windowFade(t, 13.5, 14.35, 16.95, 17.75),
-    scene3Cards: windowFade(t, 14.0, 14.9, 16.9, 17.65),
-    scene3StreamProgress: smoothstep(13.0, 14.8, t) * (1 - smoothstep(17.3, 18.2, t)),
-    scene3CoreGlow: windowFade(t, 12.5, 13.7, 17.2, 18.2),
-    scene4Text: windowFade(t, 20.4, 21.25, 23.1, 23.85),
+    scene1Text: windowFade(t, 0.7, 1.6, 3.65, 4.45),
+    scene1Hairline: windowFade(t, 1.0, 1.9, 3.6, 4.4),
+    scene2Text: windowFade(t, 7.2, 8.1, 10.05, 10.85),
+    scene2Detail: windowFade(t, 7.55, 8.4, 10.0, 10.8),
+    scene3Text: windowFade(t, 13.4, 14.25, 16.95, 17.75),
+    scene3Cards: windowFade(t, 13.85, 14.8, 16.9, 17.65),
+    scene3StreamProgress: smootherstep(12.9, 14.65, t) * (1 - smoothstep(17.3, 18.2, t)),
+    scene3CoreGlow: windowFade(t, 12.45, 13.75, 17.2, 18.2),
+    scene4Text: windowFade(t, 20.35, 21.2, 23.1, 23.85),
     scene4Card: windowFade(t, 20.55, 21.4, 23.15, 23.9),
+    scene4Items: smoothstep(20.7, 22.8, t),
     scene5Brand,
     scene5Portal,
+    scene5Beam,
+    stageFade,
     appReveal,
-    ambientBlend: smoothstep(30.6, INTRO_TOTAL_DURATION, t),
+    ambientBlend: smootherstep(29.7, 31.05, t),
+    focusDist,
     camX,
     camY,
     camZ,

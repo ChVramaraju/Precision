@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RotateCcw } from "lucide-react";
 import { PrecisionWordmark } from "@/components/brand/precision-mark";
-import { CinematicIntro } from "./cinematic-intro";
-import { ParticleStage } from "./particle-stage";
+import { CinematicIntro, type OverlayUpdateFn } from "./cinematic-intro";
+import { ParticleStage, type StageTickFn } from "./particle-stage";
 import { PrecisionLanding } from "./precision-landing";
 import { PrecisionSoundscape } from "./soundscape";
 import {
   INTRO_SCENES,
   INTRO_TOTAL_DURATION,
   sampleTimeline,
+  smootherstep,
   type SceneId,
   type TimelineSample,
 } from "./timeline";
@@ -33,6 +34,19 @@ function getReducedMotionSnapshot(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+function buildDynamicStageLighting(envWeights: readonly [number, number, number, number, number]): string {
+  const [w0, w1, w2, w3, w4] = envWeights;
+  return [
+    `radial-gradient(ellipse 90% 46% at 50% 94%, rgba(255,168,66,${(0.22 * w0).toFixed(3)}) 0%, transparent 62%)`,
+    `radial-gradient(ellipse 78% 56% at 38% 52%, rgba(214,46,176,${(0.25 * w1).toFixed(3)}) 0%, transparent 68%)`,
+    `radial-gradient(ellipse 36% 38% at 50% 48%, rgba(255,186,96,${(0.16 * w2).toFixed(3)}) 0%, transparent 68%), radial-gradient(ellipse 58% 54% at 50% 50%, rgba(196,40,164,${(0.26 * w2).toFixed(3)}) 0%, transparent 66%)`,
+    `radial-gradient(ellipse 80% 54% at 52% 52%, rgba(168,36,144,${(0.28 * w3).toFixed(3)}) 0%, transparent 70%)`,
+    `radial-gradient(ellipse 72% 46% at 50% 34%, rgba(255,180,82,${(0.2 * w4).toFixed(3)}) 0%, transparent 62%), radial-gradient(ellipse 96% 44% at 50% 95%, rgba(226,48,176,${(0.34 * w4).toFixed(3)}) 0%, transparent 64%)`,
+  ].join(", ");
+}
+
+const INITIAL_STAGE_LIGHTING = buildDynamicStageLighting([1, 0, 0, 0, 0]);
+
 export function IntroExperience() {
   const prefersReducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
@@ -43,16 +57,90 @@ export function IntroExperience() {
   const mode: ExperienceMode = overrideMode ?? (prefersReducedMotion ? "reduced" : "playing");
   const [paused, setPaused] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
-  const [sample, setSample] = useState<TimelineSample>(() => sampleTimeline(0));
+  const [activeScene, setActiveScene] = useState<SceneId>(1);
+  const [landingVisible, setLandingVisible] = useState(false);
 
   const timeRef = useRef<number>(0);
+  const ambientClockRef = useRef<number>(0);
   const sampleRef = useRef<TimelineSample>(sampleTimeline(0));
   const pausedRef = useRef<boolean>(false);
   const ambientDimRef = useRef<number>(1.0);
   const soundRef = useRef<PrecisionSoundscape | null>(null);
   const modeRef = useRef<ExperienceMode>(mode);
+  const activeSceneRef = useRef<SceneId>(1);
+  const landingVisibleRef = useRef<boolean>(false);
 
-  // Keep refs synchronized for the single rAF loop
+  const stageTickRef = useRef<StageTickFn | null>(null);
+  const overlayTickRef = useRef<OverlayUpdateFn | null>(null);
+  const stageBgRef = useRef<HTMLDivElement | null>(null);
+  const lightingLayerRef = useRef<HTMLDivElement | null>(null);
+  const vignetteLayerRef = useRef<HTMLDivElement | null>(null);
+  const landingWrapRef = useRef<HTMLDivElement | null>(null);
+
+  const applyVisualSample = useCallback((s: TimelineSample) => {
+    sampleRef.current = s;
+    ambientDimRef.current =
+      modeRef.current === "playing"
+        ? 1.0 - s.ambientBlend * 0.96
+        : modeRef.current === "reduced"
+          ? 0.25
+          : 0.36;
+
+    if (stageBgRef.current) {
+      stageBgRef.current.style.opacity = s.stageFade.toFixed(4);
+    }
+
+    if (lightingLayerRef.current) {
+      lightingLayerRef.current.style.background = buildDynamicStageLighting(s.envWeights);
+      lightingLayerRef.current.style.opacity = s.stageFade.toFixed(4);
+    }
+
+    if (vignetteLayerRef.current) {
+      const vignetteFade = 1 - smootherstep(29.5, 30.55, s.time);
+      vignetteLayerRef.current.style.opacity = (s.stageFade * vignetteFade).toFixed(4);
+    }
+
+    if (landingWrapRef.current && modeRef.current === "playing") {
+      landingWrapRef.current.style.opacity = s.appReveal.toFixed(4);
+      landingWrapRef.current.style.visibility = s.appReveal > 0.002 ? "visible" : "hidden";
+      landingWrapRef.current.style.transform =
+        s.appReveal < 0.995
+          ? `translate3d(0, ${((1 - s.appReveal) * 10).toFixed(2)}px, 0)`
+          : "none";
+    }
+
+    overlayTickRef.current?.(s);
+    stageTickRef.current?.(s, ambientClockRef.current, ambientDimRef.current);
+
+    if (s.activeScene !== activeSceneRef.current) {
+      activeSceneRef.current = s.activeScene;
+      setActiveScene(s.activeScene);
+    }
+
+    const shouldShowLanding = s.appReveal > 0.002;
+    if (shouldShowLanding !== landingVisibleRef.current) {
+      landingVisibleRef.current = shouldShowLanding;
+      setLandingVisible(shouldShowLanding);
+    }
+  }, []);
+
+  const registerStageTick = useCallback(
+    (fn: StageTickFn | null) => {
+      stageTickRef.current = fn;
+      if (fn) {
+        fn(sampleRef.current, ambientClockRef.current, ambientDimRef.current);
+      }
+    },
+    [],
+  );
+
+  const registerOverlayUpdate = useCallback((fn: OverlayUpdateFn | null) => {
+    overlayTickRef.current = fn;
+    if (fn) {
+      fn(sampleRef.current);
+    }
+  }, []);
+
   useEffect(() => {
     pausedRef.current = paused;
     soundRef.current?.setPaused(paused);
@@ -63,36 +151,65 @@ export function IntroExperience() {
     ambientDimRef.current = mode === "playing" ? 1.0 : mode === "reduced" ? 0.25 : 0.36;
   }, [mode]);
 
-  // Single master animation clock (zero duplicate loops on replay!)
+  useEffect(() => {
+    if (landingWrapRef.current) {
+      const s = sampleRef.current;
+      landingWrapRef.current.style.opacity = mode === "completed" ? "1" : s.appReveal.toFixed(4);
+      landingWrapRef.current.style.visibility =
+        mode === "completed" || s.appReveal > 0.002 ? "visible" : "hidden";
+      landingWrapRef.current.style.transform =
+        mode === "completed" || s.appReveal >= 0.995
+          ? "none"
+          : `translate3d(0, ${((1 - s.appReveal) * 12).toFixed(2)}px, 0)`;
+    }
+    if (mode === "playing") {
+      const s = sampleRef.current;
+      const fadeStr = s.stageFade.toFixed(4);
+      const vignetteFade = 1 - smootherstep(29.5, 30.55, s.time);
+      if (stageBgRef.current) stageBgRef.current.style.opacity = fadeStr;
+      if (vignetteLayerRef.current) {
+        vignetteLayerRef.current.style.opacity = (s.stageFade * vignetteFade).toFixed(4);
+      }
+      if (lightingLayerRef.current) {
+        lightingLayerRef.current.style.background = buildDynamicStageLighting(s.envWeights);
+        lightingLayerRef.current.style.opacity = fadeStr;
+      }
+    }
+  }, [mode, landingVisible]);
+
+  // Single unified 60/120Hz rAF master loop driving WebGL, DOM overlays, lighting & audio cues
   useEffect(() => {
     soundRef.current = new PrecisionSoundscape();
     let rafId = 0;
     let lastNow = performance.now();
-    let lastUiUpdate = 0;
     let disposed = false;
 
     const tick = (now: number) => {
       if (disposed) return;
+
+      if (document.hidden) {
+        lastNow = now;
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+
       const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
 
-      if (modeRef.current === "playing" && !pausedRef.current) {
-        timeRef.current = Math.min(INTRO_TOTAL_DURATION, timeRef.current + dt);
-        const nextSample = sampleTimeline(timeRef.current);
-        sampleRef.current = nextSample;
-        ambientDimRef.current = 1.0 - nextSample.ambientBlend * 0.64;
-        soundRef.current?.updateScene(nextSample.activeScene);
-
-        // Throttle React overlay updates (~30Hz) while Three.js renders at full 60Hz+
-        if (now - lastUiUpdate > 32 || nextSample.complete) {
-          lastUiUpdate = now;
-          setSample(nextSample);
+      if (modeRef.current === "playing") {
+        if (!pausedRef.current) {
+          timeRef.current = Math.min(INTRO_TOTAL_DURATION, timeRef.current + dt);
+          ambientClockRef.current += dt;
         }
 
-        if (nextSample.complete) {
+        const nextSample = sampleTimeline(timeRef.current);
+        soundRef.current?.updateScene(nextSample.activeScene);
+        applyVisualSample(nextSample);
+
+        if (nextSample.complete && !pausedRef.current) {
           modeRef.current = "completed";
-          setOverrideMode("completed");
           ambientDimRef.current = 0.36;
+          setOverrideMode("completed");
         }
       }
 
@@ -107,7 +224,7 @@ export function IntroExperience() {
       soundRef.current?.dispose();
       soundRef.current = null;
     };
-  }, []);
+  }, [applyVisualSample]);
 
   const handleTogglePause = useCallback(() => {
     setPaused((prev) => !prev);
@@ -127,56 +244,70 @@ export function IntroExperience() {
   const handleSkip = useCallback(() => {
     timeRef.current = INTRO_TOTAL_DURATION;
     const endSample = sampleTimeline(INTRO_TOTAL_DURATION);
-    sampleRef.current = endSample;
-    setSample(endSample);
+    pausedRef.current = false;
     setPaused(false);
+    modeRef.current = "completed";
+    landingVisibleRef.current = true;
+    setLandingVisible(true);
     setOverrideMode("completed");
-    ambientDimRef.current = 0.36;
-  }, []);
+    applyVisualSample(endSample);
+  }, [applyVisualSample]);
 
   const handleReplay = useCallback(() => {
     timeRef.current = 0;
+    ambientClockRef.current = 0;
     const startSample = sampleTimeline(0);
-    sampleRef.current = startSample;
-    setSample(startSample);
-    setPaused(false);
     pausedRef.current = false;
+    setPaused(false);
+    activeSceneRef.current = 1;
+    setActiveScene(1);
+    landingVisibleRef.current = false;
+    setLandingVisible(false);
+    modeRef.current = "playing";
+    setOverrideMode("playing");
     soundRef.current?.reset();
     if (soundEnabled) {
       soundRef.current?.setPaused(false);
       soundRef.current?.updateScene(1);
     }
-    modeRef.current = "playing";
-    setOverrideMode("playing");
-    ambientDimRef.current = 1.0;
+    applyVisualSample(startSample);
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [soundEnabled]);
+  }, [applyVisualSample, soundEnabled]);
 
-  const handleSeekScene = useCallback((sceneId: SceneId) => {
-    const meta = INTRO_SCENES.find((s) => s.id === sceneId);
-    if (!meta) return;
-    timeRef.current = meta.anchor;
-    const s = sampleTimeline(meta.anchor);
-    sampleRef.current = s;
-    setSample(s);
-    soundRef.current?.reset();
-    soundRef.current?.updateScene(sceneId);
-  }, []);
+  const handleSeekScene = useCallback(
+    (sceneId: SceneId) => {
+      const meta = INTRO_SCENES.find((s) => s.id === sceneId);
+      if (!meta) return;
+      timeRef.current = meta.anchor;
+      const s = sampleTimeline(meta.anchor);
+      soundRef.current?.reset();
+      soundRef.current?.updateScene(sceneId);
+      applyVisualSample(s);
+    },
+    [applyVisualSample],
+  );
 
-  const handleSeekTime = useCallback((rawTime: number) => {
-    const clamped = Math.max(0, Math.min(INTRO_TOTAL_DURATION, rawTime));
-    timeRef.current = clamped;
-    const s = sampleTimeline(clamped);
-    sampleRef.current = s;
-    setSample(s);
-    soundRef.current?.updateScene(s.activeScene);
-  }, []);
+  const handleSeekTime = useCallback(
+    (rawTime: number) => {
+      const clamped = Math.max(0, Math.min(INTRO_TOTAL_DURATION, rawTime));
+      timeRef.current = clamped;
+      const s = sampleTimeline(clamped);
+      soundRef.current?.updateScene(s.activeScene);
+      applyVisualSample(s);
+      if (s.complete) {
+        modeRef.current = "completed";
+        setOverrideMode("completed");
+      }
+    },
+    [applyVisualSample],
+  );
 
   // Keyboard shortcuts during cinematic playback (Space = pause/resume, Escape = skip)
   useEffect(() => {
     if (mode !== "playing") return;
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
       if (tag === "BUTTON" || tag === "INPUT" || tag === "TEXTAREA" || tag === "A") return;
       if (e.code === "Space") {
         e.preventDefault();
@@ -190,7 +321,7 @@ export function IntroExperience() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mode, handleTogglePause, handleSkip]);
 
-  // Simplified, calm, instantaneous brand reveal for prefers-reduced-motion users
+  // Simplified immediate brand reveal for prefers-reduced-motion users
   if (mode === "reduced") {
     return (
       <div className="relative min-h-dvh w-full bg-[var(--bg)] text-[var(--fg)]">
@@ -223,72 +354,67 @@ export function IntroExperience() {
   }
 
   return (
-    <div
-      className={
-        mode === "playing"
-          ? "cinematic-stage relative min-h-dvh w-full overflow-x-clip"
-          : "relative min-h-dvh w-full overflow-x-clip bg-[var(--bg)] text-[var(--fg)]"
-      }
-    >
-      {/* Dynamic Scene-Synced Velvet Wine-Plum, Electric Magenta & Molten Amber Lighting */}
-      {mode === "playing" ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-300"
-          style={{
-            background: [
-              `radial-gradient(ellipse 92% 48% at 50% 94%, rgba(255,168,66,${(0.24 * sample.envWeights[0]).toFixed(3)}) 0%, transparent 62%)`,
-              `radial-gradient(ellipse 80% 58% at 40% 52%, rgba(214,46,176,${(0.26 * sample.envWeights[1]).toFixed(3)}) 0%, transparent 68%)`,
-              `radial-gradient(ellipse 56% 52% at 50% 50%, rgba(220,48,180,${(0.32 * sample.envWeights[2]).toFixed(3)}) 0%, transparent 66%)`,
-              `radial-gradient(ellipse 82% 54% at 52% 52%, rgba(168,36,144,${(0.3 * sample.envWeights[3]).toFixed(3)}) 0%, transparent 70%)`,
-              `radial-gradient(ellipse 74% 46% at 50% 34%, rgba(255,180,82,${(0.2 * sample.envWeights[4]).toFixed(3)}) 0%, transparent 62%), radial-gradient(ellipse 98% 44% at 50% 95%, rgba(226,48,176,${(0.36 * sample.envWeights[4]).toFixed(3)}) 0%, transparent 64%)`,
-            ].join(", "),
-          }}
-        />
-      ) : null}
-
-      {/* Persistent Living GPU Particle Universe (active only during intro; landing owns its unified dual-mode canvas) */}
+    <div className="relative min-h-dvh w-full overflow-x-clip bg-[var(--bg)] text-[var(--fg)]">
       {mode === "playing" ? (
         <>
+          {/* Dedicated dark velvet stage backdrop that dissolves cleanly to var(--bg) during handoff */}
+          <div
+            ref={stageBgRef}
+            aria-hidden="true"
+            className="cinematic-stage pointer-events-none fixed inset-0 z-0"
+          />
+
+          <div
+            ref={lightingLayerRef}
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-0"
+            style={{ background: INITIAL_STAGE_LIGHTING }}
+          />
+
           <div className="pointer-events-none fixed inset-0 z-0">
             <ParticleStage
               sampleRef={sampleRef}
               pausedRef={pausedRef}
               ambientDimRef={ambientDimRef}
+              registerTick={registerStageTick}
             />
           </div>
 
           <div
+            ref={vignetteLayerRef}
             aria-hidden="true"
             className="pointer-events-none fixed inset-0 z-[1]"
             style={{
               background:
-                "radial-gradient(ellipse 88% 78% at 50% 48%, rgba(18,4,22,0) 44%, rgba(11,2,14,0.54) 100%)",
+                "radial-gradient(ellipse 88% 78% at 50% 48%, rgba(18,4,22,0) 42%, rgba(11,2,14,0.58) 100%)",
             }}
+          />
+
+          <CinematicIntro
+            activeScene={activeScene}
+            paused={paused}
+            soundEnabled={soundEnabled}
+            onTogglePause={handleTogglePause}
+            onToggleSound={handleToggleSound}
+            onSkip={handleSkip}
+            onSeekScene={handleSeekScene}
+            onSeekTime={handleSeekTime}
+            registerOverlayUpdate={registerOverlayUpdate}
           />
         </>
       ) : null}
 
-      {/* Cinematic 5-Scene Story Overlay */}
-      {mode === "playing" ? (
-        <CinematicIntro
-          sample={sample}
-          paused={paused}
-          soundEnabled={soundEnabled}
-          onTogglePause={handleTogglePause}
-          onToggleSound={handleToggleSound}
-          onSkip={handleSkip}
-          onSeekScene={handleSeekScene}
-          onSeekTime={handleSeekTime}
-        />
-      ) : null}
-
-      {/* Real, Interactive Precision Landing Page (emerges seamlessly after Part A exits!) */}
-      {mode === "completed" || sample.appReveal > 0.01 ? (
-        <PrecisionLanding
-          onReplayIntro={handleReplay}
-          revealOpacity={mode === "completed" ? 1 : sample.appReveal}
-        />
+      {mode === "completed" || landingVisible ? (
+        <div
+          ref={landingWrapRef}
+          className="relative z-10"
+          style={{
+            opacity: mode === "completed" ? 1 : 0,
+            visibility: mode === "completed" ? "visible" : "hidden",
+          }}
+        >
+          <PrecisionLanding onReplayIntro={handleReplay} revealOpacity={1} />
+        </div>
       ) : null}
     </div>
   );

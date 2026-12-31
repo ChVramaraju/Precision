@@ -44,8 +44,9 @@ describe("Precision cinematic intro timeline & formations", () => {
       if (s.appReveal > 0) {
         expect(s.scene5Brand).toBe(0);
         expect(s.scene5Portal).toBe(0);
+        expect(s.scene5Beam).toBe(0);
       }
-      if (s.scene5Brand > 0 || s.scene5Portal > 0) {
+      if (s.scene5Brand > 0 || s.scene5Portal > 0 || s.scene5Beam > 0) {
         expect(s.appReveal).toBe(0);
       }
     }
@@ -63,6 +64,7 @@ describe("Precision cinematic intro timeline & formations", () => {
       data.pos5,
       data.col0,
       data.col4,
+      data.meta,
     ]) {
       expect(arr.length).toBe(1500 * 3);
       for (let i = 0; i < arr.length; i++) {
@@ -96,6 +98,7 @@ describe("Precision cinematic intro timeline & formations", () => {
     const curves = buildFilamentCurves();
     expect(curves.length).toBeGreaterThanOrEqual(12);
     const groups = new Set(curves.map((c) => c.group));
+    expect(groups.has("terrain0")).toBe(true);
     expect(groups.has("threads1")).toBe(true);
     expect(groups.has("stream3")).toBe(true);
     expect(groups.has("engine3")).toBe(true);
