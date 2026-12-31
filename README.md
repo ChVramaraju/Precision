@@ -205,6 +205,10 @@ Never commit secrets, API keys, service-role keys, personal data, private custom
 Frameworks, APIs, models, external services, templates and AI-assisted components must be disclosed accurately in the final submission. Reused boilerplate must be identified. Only work permitted under the official event rules and build window should be represented as hackathon implementation.
 
 
+## Repository architecture
+
+The proposed modular monorepo structure is documented in [Folder Architecture](docs/architecture/FOLDER_ARCHITECTURE.md). The initial tracked application and infrastructure directory anchors are under `apps/`, `packages/`, `infra/`, `tests/` and `scripts/`. This architecture is awaiting cross-workstream review; it is not yet an implementation claim.
+
 ## Extended engineering documentation
 
 ### Product and architecture
