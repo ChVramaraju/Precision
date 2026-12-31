@@ -79,7 +79,7 @@ Six branches are planned:
 - `sanjay/ai-ml` — AI/ML and OCR.
 - `nikhil/db` — database.
 
-**Workflow:** work only on the assigned workstream branch; open a PR into `develop); review, test and integrate there. After the full application is verified in `develop`, create one final PR from `develop` to `main`. Merge that final PR only with the team lead's explicit approval. Never push or merge implementation directly into `main`.
+**Workflow:** work only on the assigned workstream branch; open a PR into `develop`; review, test and integrate there. After the full application is verified in `develop`, create one final PR from `develop` to `main`. Merge that final PR only with the team lead's explicit approval. Never push or merge implementation directly into `main`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/engineering/GIT_WORKFLOW.md](docs/engineering/GIT_WORKFLOW.md).
 
@@ -203,3 +203,55 @@ Never commit secrets, API keys, service-role keys, personal data, private custom
 ## Disclosure and integrity
 
 Frameworks, APIs, models, external services, templates and AI-assisted components must be disclosed accurately in the final submission. Reused boilerplate must be identified. Only work permitted under the official event rules and build window should be represented as hackathon implementation.
+
+
+## Extended engineering documentation
+
+### Product and experience
+- [Product vision](docs/product/PRODUCT_VISION.md)
+- [Screen inventory](docs/product/SCREEN_INVENTORY.md)
+- [Acceptance criteria](docs/product/ACCEPTANCE_CRITERIA.md)
+- [Scope and roadmap](docs/product/SCOPE_AND_ROADMAP.md)
+- [UI/UX design system](docs/product/UX_UI_DESIGN_SYSTEM.md)
+- [Frontend screen states](docs/product/FRONTEND_SCREEN_STATES.md)
+
+### Architecture and APIs
+- [Architecture decisions](docs/architecture/ARCHITECTURE_DECISION_RECORDS.md)
+- [Integration architecture](docs/architecture/INTEGRATION_ARCHITECTURE.md)
+- [Deployment architecture](docs/architecture/DEPLOYMENT_ARCHITECTURE.md)
+- [Frontend architecture](docs/architecture/FRONTEND_ARCHITECTURE.md)
+- [Backend architecture](docs/architecture/BACKEND_ARCHITECTURE.md)
+- [API architecture](docs/architecture/API_ARCHITECTURE.md)
+- [API contracts](docs/api/API_CONTRACTS.md)
+- [Authentication and authorization](docs/api/AUTHENTICATION_AND_AUTHORIZATION.md)
+- [Error handling](docs/api/ERROR_HANDLING.md)
+- [API versioning](docs/api/API_VERSIONING.md)
+
+### AI and database
+- [Model catalog](docs/ai/MODEL_CATALOG.md)
+- [Prompt and schema design](docs/ai/PROMPT_AND_SCHEMA_DESIGN.md)
+- [Evidence and classification](docs/ai/EVIDENCE_AND_CLASSIFICATION.md)
+- [Conflict and gap detection](docs/ai/CONFLICT_AND_GAP_DETECTION.md)
+- [AI failure handling](docs/ai/AI_FAILURE_HANDLING.md)
+- [Database schema](docs/database/DATABASE_SCHEMA.md)
+- [Entity relationships](docs/database/ENTITY_RELATIONSHIPS.md)
+- [Migration strategy](docs/database/MIGRATION_STRATEGY.md)
+- [Indexing and vector search](docs/database/INDEXING_AND_VECTOR_SEARCH.md)
+- [Data lifecycle](docs/database/DATA_LIFECYCLE.md)
+
+### Security, engineering and delivery
+- [Threat model](docs/security/THREAT_MODEL.md)
+- [Data protection](docs/security/DATA_PROTECTION.md)
+- [File upload security](docs/security/FILE_UPLOAD_SECURITY.md)
+- [Coding standards](docs/engineering/CODING_STANDARDS.md)
+- [Observability and logging](docs/engineering/OBSERVABILITY_AND_LOGGING.md)
+- [Test cases](docs/testing/TEST_CASES.md)
+- [AI evaluation tests](docs/testing/AI_EVALUATION_TESTS.md)
+- [Security testing](docs/testing/SECURITY_TESTING.md)
+- [Release checklist](docs/testing/RELEASE_CHECKLIST.md)
+- [Implementation roadmap](docs/delivery/IMPLEMENTATION_ROADMAP.md)
+- [Team responsibilities](docs/delivery/TEAM_RESPONSIBILITIES.md)
+- [Deployment and demo](docs/delivery/DEPLOYMENT_AND_DEMO.md)
+- [Disclosures and attribution](docs/delivery/DISCLOSURES_AND_ATTRIBUTION.md)
+
+See the linked documents for proposed designs and review status. A documented capability is not considered implemented until code and verification evidence exist.
