@@ -1,0 +1,33 @@
+name: Quality Gates
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  repository-hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check for accidentally committed environment files
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example$|\.example$'; then
+            echo "Potential real environment file is tracked."
+            exit 1
+          fi
+      - name: Verify foundation documents
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in README.md AGENTS.md CONTRIBUTING.md SECURITY.md docs/product/PRODUCT_REQUIREMENTS.md docs/architecture/SYSTEM_ARCHITECTURE.md docs/architecture/TECH_STACK.md; do
+            test -s "$file" || { echo "Missing foundation file: $file"; exit 1; }
+          done
