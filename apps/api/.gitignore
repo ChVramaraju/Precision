@@ -1,0 +1,13 @@
+# Local Python tooling artifacts for apps/api/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.env
+.env.local
+.env.*.local
+*.egg-info/

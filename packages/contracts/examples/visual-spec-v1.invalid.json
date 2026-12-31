@@ -1,0 +1,17 @@
+{
+  "id": "page-invalid-nested",
+  "schema_version": "visual-spec-v1",
+  "title": "Invalid Spec Example",
+  "route": "/invalid",
+  "root": {
+    "id": "root-page",
+    "type": "page",
+    "children": [
+      {
+        "id": "illegal-nested-page",
+        "type": "page",
+        "target_node_id": "missing-node"
+      }
+    ]
+  }
+}
