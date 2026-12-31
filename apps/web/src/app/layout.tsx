@@ -1,31 +1,39 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Geist } from "next/font/google";
+import { JetBrains_Mono, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/shared/providers";
 import "@/styles/globals.css";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
-
-const inter = Inter({
+const newsreader = Newsreader({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
+  display: "swap",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plus-jakarta",
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "Precision — Requirement Intelligence Foundation",
+    default: "Precision — From Complexity to Clarity",
     template: "%s | Precision",
   },
   description:
-    "Frontend foundation for Precision: turning unstructured project requests into evidence-backed, reviewable project briefs.",
+    "Precision transforms vague project requests into clear, evidence-backed project blueprints, highlighting confirmed requirements, unclear items, missing details, and client questions.",
 };
 
 const COLOR_SCHEME_INIT_SCRIPT =
@@ -39,7 +47,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html
       lang="en"
-      className={cn(inter.variable, jetbrainsMono.variable, "font-sans", geist.variable)}
+      className={cn(newsreader.variable, plusJakartaSans.variable, jetbrainsMono.variable)}
       suppressHydrationWarning
     >
       <head>
