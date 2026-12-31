@@ -207,44 +207,29 @@ Frameworks, APIs, models, external services, templates and AI-assisted component
 
 ## Extended engineering documentation
 
-### Product and experience
+### Product and architecture
 - [Product vision](docs/product/PRODUCT_VISION.md)
 - [Screen inventory](docs/product/SCREEN_INVENTORY.md)
 - [Acceptance criteria](docs/product/ACCEPTANCE_CRITERIA.md)
 - [Scope and roadmap](docs/product/SCOPE_AND_ROADMAP.md)
-- [UI/UX design system](docs/product/UX_UI_DESIGN_SYSTEM.md)
-- [Frontend screen states](docs/product/FRONTEND_SCREEN_STATES.md)
-
-### Architecture and APIs
 - [Architecture decisions](docs/architecture/ARCHITECTURE_DECISION_RECORDS.md)
 - [Integration architecture](docs/architecture/INTEGRATION_ARCHITECTURE.md)
 - [Deployment architecture](docs/architecture/DEPLOYMENT_ARCHITECTURE.md)
-- [Frontend architecture](docs/architecture/FRONTEND_ARCHITECTURE.md)
 - [Backend architecture](docs/architecture/BACKEND_ARCHITECTURE.md)
 - [API architecture](docs/architecture/API_ARCHITECTURE.md)
+
+### API, security and engineering
 - [API contracts](docs/api/API_CONTRACTS.md)
 - [Authentication and authorization](docs/api/AUTHENTICATION_AND_AUTHORIZATION.md)
 - [Error handling](docs/api/ERROR_HANDLING.md)
 - [API versioning](docs/api/API_VERSIONING.md)
-
-### AI and database
-- [Model catalog](docs/ai/MODEL_CATALOG.md)
-- [Prompt and schema design](docs/ai/PROMPT_AND_SCHEMA_DESIGN.md)
-- [Evidence and classification](docs/ai/EVIDENCE_AND_CLASSIFICATION.md)
-- [Conflict and gap detection](docs/ai/CONFLICT_AND_GAP_DETECTION.md)
-- [AI failure handling](docs/ai/AI_FAILURE_HANDLING.md)
-- [Database schema](docs/database/DATABASE_SCHEMA.md)
-- [Entity relationships](docs/database/ENTITY_RELATIONSHIPS.md)
-- [Migration strategy](docs/database/MIGRATION_STRATEGY.md)
-- [Indexing and vector search](docs/database/INDEXING_AND_VECTOR_SEARCH.md)
-- [Data lifecycle](docs/database/DATA_LIFECYCLE.md)
-
-### Security, engineering and delivery
 - [Threat model](docs/security/THREAT_MODEL.md)
 - [Data protection](docs/security/DATA_PROTECTION.md)
 - [File upload security](docs/security/FILE_UPLOAD_SECURITY.md)
 - [Coding standards](docs/engineering/CODING_STANDARDS.md)
 - [Observability and logging](docs/engineering/OBSERVABILITY_AND_LOGGING.md)
+
+### Testing and delivery
 - [Test cases](docs/testing/TEST_CASES.md)
 - [AI evaluation tests](docs/testing/AI_EVALUATION_TESTS.md)
 - [Security testing](docs/testing/SECURITY_TESTING.md)
@@ -253,5 +238,8 @@ Frameworks, APIs, models, external services, templates and AI-assisted component
 - [Team responsibilities](docs/delivery/TEAM_RESPONSIBILITIES.md)
 - [Deployment and demo](docs/delivery/DEPLOYMENT_AND_DEMO.md)
 - [Disclosures and attribution](docs/delivery/DISCLOSURES_AND_ATTRIBUTION.md)
+
+### Parallel workstream documentation
+Frontend architecture and design documentation is proposed in [PR #2](https://github.com/ChVramaraju/Precision/pull/2). AI/ML documentation is proposed in [PR #3](https://github.com/ChVramaraju/Precision/pull/3). Database documentation is proposed in [PR #4](https://github.com/ChVramaraju/Precision/pull/4). Their files will be added to the local index after those workstreams are integrated into develop.
 
 See the linked documents for proposed designs and review status. A documented capability is not considered implemented until code and verification evidence exist.
