@@ -1,0 +1,396 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Precision Semantic Design Token Foundation
+ * Source of truth: docs/product/UX_UI_DESIGN_SYSTEM.md
+ * Brand direction: Royal Plum primary anchor, Champagne Gold restrained accent,
+ * sparing magenta emphasis, balanced warm neutrals, light and dark themes.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Raw theme pairs — Light */
+  --bg-light: #faf8f5;
+  --surface-light: #ffffff;
+  --surface-elevated-light: #f3efe9;
+  --fg-light: #1e1621;
+  --fg-muted-light: #5a4e60;
+  --border-light: #dcd3cd;
+  --border-strong-light: #87788a;
+  --primary-light: #522354;
+  --primary-hover-light: #3f1941;
+  --primary-fg-light: #fcf9f6;
+  --accent-light: #7c5c1f;
+  --accent-soft-light: #f1e6cf;
+  --emphasis-light: #9a2468;
+  --focus-light: #6c2b6f;
+
+  --status-confirmed-fg-light: #145a3d;
+  --status-confirmed-bg-light: #e6f4ec;
+  --status-confirmed-border-light: #2e7d5b;
+
+  --status-unclear-fg-light: #7a4c0a;
+  --status-unclear-bg-light: #fbf0da;
+  --status-unclear-border-light: #b4791b;
+
+  --status-missing-fg-light: #8f2230;
+  --status-missing-bg-light: #fbe9ec;
+  --status-missing-border-light: #c04152;
+
+  --status-proposed-fg-light: #522354;
+  --status-proposed-bg-light: #f3e8f4;
+  --status-proposed-border-light: #8a4f8f;
+
+  --status-neutral-fg-light: #463b4b;
+  --status-neutral-bg-light: #eeeae6;
+  --status-neutral-border-light: #7d7082;
+
+  --scrollbar-track-light: #f1ece6;
+  --scrollbar-thumb-light: #7b6c80;
+
+  /* Raw theme pairs — Dark */
+  --bg-dark: #130f16;
+  --surface-dark: #1b1520;
+  --surface-elevated-dark: #241c2b;
+  --fg-dark: #f5f0ea;
+  --fg-muted-dark: #c3b6ca;
+  --border-dark: #382c42;
+  --border-strong-dark: #7d6b8b;
+  --primary-dark: #d4a9d9;
+  --primary-hover-dark: #e1bfe5;
+  --primary-fg-dark: #1d1020;
+  --accent-dark: #e2c278;
+  --accent-soft-dark: #2e2517;
+  --emphasis-dark: #f08ac0;
+  --focus-dark: #e2c278;
+
+  --status-confirmed-fg-dark: #94e2ba;
+  --status-confirmed-bg-dark: #132a20;
+  --status-confirmed-border-dark: #3f966e;
+
+  --status-unclear-fg-dark: #f4cd80;
+  --status-unclear-bg-dark: #2d2211;
+  --status-unclear-border-dark: #be913c;
+
+  --status-missing-fg-dark: #f8a6b2;
+  --status-missing-bg-dark: #2f161b;
+  --status-missing-border-dark: #c75b6d;
+
+  --status-proposed-fg-dark: #e2b8e6;
+  --status-proposed-bg-dark: #27192b;
+  --status-proposed-border-dark: #9e6aa7;
+
+  --status-neutral-fg-dark: #d3c9d9;
+  --status-neutral-bg-dark: #241e29;
+  --status-neutral-border-dark: #766980;
+
+  --scrollbar-track-dark: #1a1420;
+  --scrollbar-thumb-dark: #7a6b84;
+
+  /* Default resolved semantic tokens (light fallback for pre-light-dark engines) */
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-elevated: var(--surface-elevated-light);
+  --fg: var(--fg-light);
+  --fg-muted: var(--fg-muted-light);
+  --border: var(--border-light);
+  --border-strong: var(--border-strong-light);
+  --primary: var(--primary-light);
+  --primary-hover: var(--primary-hover-light);
+  --primary-fg: var(--primary-fg-light);
+  --accent: var(--accent-light);
+  --accent-soft: var(--accent-soft-light);
+  --emphasis: var(--emphasis-light);
+  --focus-ring: var(--focus-light);
+
+  --status-confirmed-fg: var(--status-confirmed-fg-light);
+  --status-confirmed-bg: var(--status-confirmed-bg-light);
+  --status-confirmed-border: var(--status-confirmed-border-light);
+
+  --status-unclear-fg: var(--status-unclear-fg-light);
+  --status-unclear-bg: var(--status-unclear-bg-light);
+  --status-unclear-border: var(--status-unclear-border-light);
+
+  --status-missing-fg: var(--status-missing-fg-light);
+  --status-missing-bg: var(--status-missing-bg-light);
+  --status-missing-border: var(--status-missing-border-light);
+
+  --status-proposed-fg: var(--status-proposed-fg-light);
+  --status-proposed-bg: var(--status-proposed-bg-light);
+  --status-proposed-border: var(--status-proposed-border-light);
+
+  --status-neutral-fg: var(--status-neutral-fg-light);
+  --status-neutral-bg: var(--status-neutral-bg-light);
+  --status-neutral-border: var(--status-neutral-border-light);
+
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+
+  /* Typography, radius, elevation, motion tokens */
+  --radius: 0.5rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --shadow-subtle: 0 1px 2px rgb(30 22 33 / 0.05), 0 1px 1px rgb(30 22 33 / 0.03);
+  --shadow-panel: 0 8px 24px -12px rgb(30 22 33 / 0.14);
+  --motion-fast: 150ms;
+  --motion-normal: 220ms;
+  --motion-slow: 320ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Reflect manual meta[name="color-scheme"] override back into CSS */
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* Fallback for engines without light-dark() */
+  @media (prefers-color-scheme: dark) {
+    --bg: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --surface-elevated: var(--surface-elevated-dark);
+    --fg: var(--fg-dark);
+    --fg-muted: var(--fg-muted-dark);
+    --border: var(--border-dark);
+    --border-strong: var(--border-strong-dark);
+    --primary: var(--primary-dark);
+    --primary-hover: var(--primary-hover-dark);
+    --primary-fg: var(--primary-fg-dark);
+    --accent: var(--accent-dark);
+    --accent-soft: var(--accent-soft-dark);
+    --emphasis: var(--emphasis-dark);
+    --focus-ring: var(--focus-dark);
+
+    --status-confirmed-fg: var(--status-confirmed-fg-dark);
+    --status-confirmed-bg: var(--status-confirmed-bg-dark);
+    --status-confirmed-border: var(--status-confirmed-border-dark);
+
+    --status-unclear-fg: var(--status-unclear-fg-dark);
+    --status-unclear-bg: var(--status-unclear-bg-dark);
+    --status-unclear-border: var(--status-unclear-border-dark);
+
+    --status-missing-fg: var(--status-missing-fg-dark);
+    --status-missing-bg: var(--status-missing-bg-dark);
+    --status-missing-border: var(--status-missing-border-dark);
+
+    --status-proposed-fg: var(--status-proposed-fg-dark);
+    --status-proposed-bg: var(--status-proposed-bg-dark);
+    --status-proposed-border: var(--status-proposed-border-dark);
+
+    --status-neutral-fg: var(--status-neutral-fg-dark);
+    --status-neutral-bg: var(--status-neutral-bg-dark);
+    --status-neutral-border: var(--status-neutral-border-dark);
+
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+  }
+
+  /* Modern light-dark() follows computed color-scheme automatically */
+  @supports (color: light-dark(white, black)) {
+    --bg: light-dark(var(--bg-light), var(--bg-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-elevated: light-dark(var(--surface-elevated-light), var(--surface-elevated-dark));
+    --fg: light-dark(var(--fg-light), var(--fg-dark));
+    --fg-muted: light-dark(var(--fg-muted-light), var(--fg-muted-dark));
+    --border: light-dark(var(--border-light), var(--border-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --primary: light-dark(var(--primary-light), var(--primary-dark));
+    --primary-hover: light-dark(var(--primary-hover-light), var(--primary-hover-dark));
+    --primary-fg: light-dark(var(--primary-fg-light), var(--primary-fg-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+    --emphasis: light-dark(var(--emphasis-light), var(--emphasis-dark));
+    --focus-ring: light-dark(var(--focus-light), var(--focus-dark));
+
+    --status-confirmed-fg: light-dark(
+      var(--status-confirmed-fg-light),
+      var(--status-confirmed-fg-dark)
+    );
+    --status-confirmed-bg: light-dark(
+      var(--status-confirmed-bg-light),
+      var(--status-confirmed-bg-dark)
+    );
+    --status-confirmed-border: light-dark(
+      var(--status-confirmed-border-light),
+      var(--status-confirmed-border-dark)
+    );
+
+    --status-unclear-fg: light-dark(var(--status-unclear-fg-light), var(--status-unclear-fg-dark));
+    --status-unclear-bg: light-dark(var(--status-unclear-bg-light), var(--status-unclear-bg-dark));
+    --status-unclear-border: light-dark(
+      var(--status-unclear-border-light),
+      var(--status-unclear-border-dark)
+    );
+
+    --status-missing-fg: light-dark(var(--status-missing-fg-light), var(--status-missing-fg-dark));
+    --status-missing-bg: light-dark(var(--status-missing-bg-light), var(--status-missing-bg-dark));
+    --status-missing-border: light-dark(
+      var(--status-missing-border-light),
+      var(--status-missing-border-dark)
+    );
+
+    --status-proposed-fg: light-dark(
+      var(--status-proposed-fg-light),
+      var(--status-proposed-fg-dark)
+    );
+    --status-proposed-bg: light-dark(
+      var(--status-proposed-bg-light),
+      var(--status-proposed-bg-dark)
+    );
+    --status-proposed-border: light-dark(
+      var(--status-proposed-border-light),
+      var(--status-proposed-border-dark)
+    );
+
+    --status-neutral-fg: light-dark(var(--status-neutral-fg-light), var(--status-neutral-fg-dark));
+    --status-neutral-bg: light-dark(var(--status-neutral-bg-light), var(--status-neutral-bg-dark));
+    --status-neutral-border: light-dark(
+      var(--status-neutral-border-light),
+      var(--status-neutral-border-dark)
+    );
+
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  }
+
+  /* shadcn/ui alias variables mapped to Precision semantic tokens */
+  --background: var(--bg);
+  --foreground: var(--fg);
+  --card: var(--surface);
+  --card-foreground: var(--fg);
+  --popover: var(--surface);
+  --popover-foreground: var(--fg);
+  --primary-foreground: var(--primary-fg);
+  --secondary: var(--surface-elevated);
+  --secondary-foreground: var(--fg);
+  --muted: var(--surface-elevated);
+  --muted-foreground: var(--fg-muted);
+  --accent-foreground: var(--accent);
+  --destructive: var(--status-missing-fg);
+  --input: var(--border-strong);
+  --ring: var(--focus-ring);
+
+  accent-color: var(--primary);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* Tailwind CSS v4 + shadcn/ui semantic mapping */
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--fg);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--fg);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-fg);
+  --color-secondary: var(--surface-elevated);
+  --color-secondary-foreground: var(--fg);
+  --color-muted: var(--surface-elevated);
+  --color-muted-foreground: var(--fg-muted);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--accent);
+  --color-destructive: var(--status-missing-fg);
+  --color-destructive-foreground: var(--primary-fg);
+  --color-border: var(--border);
+  --color-input: var(--border-strong);
+  --color-ring: var(--focus-ring);
+  --color-brand-gold: var(--accent);
+  --color-brand-emphasis: var(--emphasis);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--fg);
+    text-size-adjust: 100%;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-block-size: 100dvh;
+  }
+
+  :where(
+    a:any-link,
+    button,
+    input,
+    select,
+    textarea,
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+}
+
+/* Visually hidden helper that reveals on focus (used by skip links) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Toggle icons reflect the currently resolved scheme without requiring JS */
+.theme-icon-light {
+  display: inline-flex;
+}
+.theme-icon-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-light {
+    display: none;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-dark {
+    display: inline-flex;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-light {
+  display: none;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-dark {
+  display: inline-flex;
+}
+
+/* Forced Colors / High Contrast Mode support */
+@media (forced-colors: active) {
+  :where(
+    a:any-link,
+    button,
+    input,
+    select,
+    textarea,
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+}

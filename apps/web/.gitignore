@@ -1,0 +1,14 @@
+# Next.js / TypeScript generated files
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Playwright output
+playwright-report/
+test-results/
+
+# Local environment overrides
+.env
+.env.local
+.env.*.local
