@@ -133,8 +133,8 @@ Precision is a **connected discovery-to-brief workspace** — not a generic chat
   <img src="docs/assets/login-dark.jpg" alt="Precision Google OAuth and email login page" width="49%" />
 </p>
 <p align="center">
-  <img src="docs/assets/interactive-demo.jpg" alt="Precision client-side interactive sample request analyzer" width="70%" />
-  <img src="docs/assets/mobile-dark.jpg" alt="Precision responsive mobile view" width="22%" />
+  <img src="docs/assets/interactive-demo.jpg" alt="Precision client-side interactive sample request analyzer" height="330" />
+  <img src="docs/assets/mobile-dark.jpg" alt="Precision responsive mobile view" height="330" />
 </p>
 <p align="center">
   <sub>Authentic captures from <code>https://precision-five-lilac.vercel.app</code> showing light/dark themes, live login (Supabase Auth), interactive sample analyzer, and responsive 390px mobile layout.</sub>
@@ -417,6 +417,10 @@ Precision runs on **PostgreSQL 17.12** managed via **Alembic** (`apps/api/app/db
 
 ### Entity-Relationship Overview (Core Foreign-Key Relationships)
 
+Split into two compact diagrams for reliable rendering on GitHub:
+
+**1. Identity, Workspace & Project Root**
+
 ```mermaid
 erDiagram
   USER_PROFILES ||--o| USER_PREFERENCES : configures
@@ -424,40 +428,38 @@ erDiagram
   USER_PROFILES ||--o{ PRIVACY_REQUESTS : submits
   WORKSPACES ||--o{ WORKSPACE_MEMBERSHIPS : has
   WORKSPACES ||--o{ WORKSPACE_INVITATIONS : invites
-  WORKSPACES ||--o{ PROJECTS : owns
   WORKSPACES ||--o{ AUTHENTICATION_AUDIT_EVENTS : logs
+  WORKSPACES ||--o{ PROJECTS : owns
+  PROJECTS ||--o{ ASSISTANT_CONVERSATIONS : hosts
+  ASSISTANT_CONVERSATIONS ||--o{ ASSISTANT_MESSAGES : stores
+  PROJECTS ||--o{ PROJECT_COMMENTS : discusses
+  PROJECTS ||--o{ ACTIVITY_EVENTS : records
+```
 
+**2. Discovery, Architecture, Blueprint & Delivery**
+
+```mermaid
+erDiagram
   PROJECTS ||--o{ SOURCE_REQUESTS : preserves
   PROJECTS ||--o{ SOURCE_FILES : attaches
   SOURCE_FILES ||--o{ SOURCE_FILE_EXTRACTIONS : extracts
-  SOURCE_REQUESTS ||--o{ ANALYSIS_RUNS : analyzed_by
+  SOURCE_REQUESTS ||--o{ ANALYSIS_RUNS : runs
   PROJECTS ||--o{ REQUIREMENTS : tracks
   REQUIREMENTS ||--o{ EVIDENCE_SPANS : cites
   SOURCE_REQUESTS ||--o{ EVIDENCE_SPANS : grounds
-  REQUIREMENTS ||--o{ REQUIREMENT_DEPENDENCIES : links
   PROJECTS ||--o{ REQUIREMENT_GAPS : flags
   PROJECTS ||--o{ CLARIFICATION_QUESTIONS : asks
-  REQUIREMENT_GAPS ||--o{ CLARIFICATION_QUESTIONS : prompts
-
   PROJECTS ||--o{ ARCHITECTURE_NODES : defines
-  ARCHITECTURE_NODES ||--o{ ARCHITECTURE_EDGES : connects
-  ARCHITECTURE_NODES ||--o{ VISUAL_PREVIEW_SPECS : visualizes
+  ARCHITECTURE_NODES ||--o{ VISUAL_PREVIEW_SPECS : previews
   PROJECTS ||--o{ DECISIONS : records
   DECISIONS ||--o{ DELIVERABLES : approves
-  REQUIREMENTS ||--o{ DELIVERABLES : informs
-
   PROJECTS ||--o{ BLUEPRINT_VERSIONS : snapshots
-  BLUEPRINT_VERSIONS ||--o{ BLUEPRINT_LINKS : connects
   PROJECTS ||--o{ BRIEFS : drafts
   BRIEFS ||--o{ BRIEF_SECTIONS : contains
   BRIEFS ||--o{ EXPORT_ARTIFACTS : exports
-  BLUEPRINT_VERSIONS ||--o{ EXPORT_ARTIFACTS : freezes
-  PROJECTS ||--o{ ENTITY_VERSIONS : audits
-  PROJECTS ||--o{ ACTIVITY_EVENTS : records
-  PROJECTS ||--o{ PROJECT_COMMENTS : discusses
-  PROJECTS ||--o{ ASSISTANT_CONVERSATIONS : hosts
-  ASSISTANT_CONVERSATIONS ||--o{ ASSISTANT_MESSAGES : stores
 ```
+
+Additional linking and audit tables (`requirement_dependencies`, `architecture_edges`, `blueprint_links`, `entity_versions`) join these entities by foreign key under the same `workspace_id` RLS policies.
 
 For full column definitions, CHECK constraints, and indexing notes, see [`docs/database/DATABASE_SCHEMA_REFERENCE.md`](docs/database/DATABASE_SCHEMA_REFERENCE.md) and [`docs/database/DATABASE_SECURITY.md`](docs/database/DATABASE_SECURITY.md).
 
@@ -493,19 +495,20 @@ Precision exposes **`85` OpenAPI paths (`111` HTTP operations)** defined authori
 | Domain | Ops | Key Endpoints | Auth |
 | :--- | :---: | :--- | :--- |
 | **Health & System Status** | 6 | `/health`, `/health/live`, `/health/ready`, `/api/v1/system/status` | Public |
-| **Authentication & Profile** | 7 | `/api/v1/auth/{status,me,session,profile,permissions,logout}` | `status` public; others Bearer JWT |
+| **Authentication & Profile** | 7 | `/api/v1/auth/{status,me,session,profile,permissions,logout}` | `status` public; 6 Bearer JWT |
 | **Privacy & Data Rights** | 4 | `/api/v1/auth/privacy/{requests,exports,deletion-requests}` | Bearer JWT |
-| **Workspaces & Invitations** | 11 | `/api/v1/workspaces`, `/{id}/{members,projects,activity,invitations}` | Bearer JWT |
+| **Workspaces & Invitations** | 10 | `/api/v1/workspaces`, `/{id}/{members,projects,invitations}` | Bearer JWT |
 | **Projects** | 5 | `/api/v1/projects/{id}` (`GET`/`PATCH`/`DELETE`), `/bundle`, `/duplicate` | Bearer JWT |
-| **Source Intake & Storage** | 8 | `/source-requests`, `/source-files/{upload,extract,extractions,signed-url}`, `/storage/download` | Bearer JWT (`download`: HMAC local only) |
+| **Source Intake & Storage** | 9 | `/source-requests`, `/source-files/{upload,extract,extractions,signed-url}`, `/storage/download` | 8 Bearer JWT; `download` HMAC local only |
 | **Requirements, Evidence & Gaps** | 11 | `/requirements`, `/{id}/evidence`, `/requirements/dependencies`, `/gaps` | Bearer JWT |
 | **Clarifications & Decisions** | 7 | `/clarifications`, `/decisions` | Bearer JWT |
-| **Architecture & Previews** | 10 | `/architecture`, `/architecture/edges`, `/previews`, `/api/v1/visual-specs/validate` | Bearer JWT (`validate`: Public) |
+| **Architecture & Previews** | 10 | `/architecture`, `/architecture/edges`, `/previews`, `/api/v1/visual-specs/validate` | 9 Bearer JWT; `validate` Public |
 | **Blueprints, Briefs & History** | 11 | `/blueprints`, `/{id}/restore`, `/briefs`, `/sections/{key}`, `/versions/compare` | Bearer JWT |
-| **Deliverables, Exports & Comments** | 10 | `/deliverables`, `/exports`, `/exports/generate`, `/comments`, `/activity` | Bearer JWT |
+| **Deliverables, Exports & Comments** | 12 | `/deliverables`, `/exports`, `/exports/generate`, `/comments`, `/activity` | Bearer JWT |
 | **AI Intelligence & Retrieval** | 8 | `/ai/{analyze-requirements,detect-conflicts,generate-clarifications,propose-architecture,analyze-decision-impact,generate-brief}`, `/analysis-runs`, `/retrieve` | Bearer JWT |
 | **Priya Assistant & Voice** | 8 | `/assistant/conversations`, `/assistant/chat`, `/assistant/voice/{transcribe,synthesize}`, `/assistant/voice/config` | Bearer JWT |
-| **Integrations & AI Telemetry** | 3 | `/api/v1/ai/status` (public non-secret), `/api/v1/integrations/{status,usage}` | Public / Bearer JWT |
+| **Integrations & AI Telemetry** | 3 | `/api/v1/ai/status` (public non-secret), `/api/v1/integrations/{status,usage}` | 1 Public; 2 Bearer JWT |
+| **Total** | **111** | **`85` unique OpenAPI paths** | **`101` JWT · `1` HMAC · `9` Public** |
 
 ### Quick Verification Examples
 
