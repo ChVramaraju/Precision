@@ -39,7 +39,7 @@ All primary keys are UUIDs, timestamps are timezone-aware (`timestamptz`), and e
 | `entity_versions` | `entity_type`, `entity_id`, `version_number >= 1`, `parent_version_id`, `restored_from_version_id`, `read_only = true` (immutable trigger) | UNIQUE `(entity_type, entity_id, version_number)` |
 | `activity_events` | `workspace_id`, `project_id`, `actor_user_id`, `category`, `action`, `entity_type`, `entity_id`, `summary`, `request_id` (immutable trigger) | `(workspace_id, occurred_at)`, `(project_id, occurred_at)` |
 
-## 3. Stage 3 & Priya Assistant Tables (`0005`–`0006`)
+## 3. Stage 3 & Priya Assistant Tables (`0005`â€“`0006`)
 
 | Table | Purpose | Migration |
 |---|---|---|
