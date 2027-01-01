@@ -1,6 +1,6 @@
 # Precision FastAPI production container image (Python 3.13 + frozen uv lockfile).
 # Build context: apps/api
-FROM python:3.13-slim AS builder
+FROM python:3.15-slim AS builder
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -19,7 +19,7 @@ COPY app ./app
 COPY alembic.ini ./
 RUN uv sync --frozen --no-dev
 
-FROM python:3.13-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
