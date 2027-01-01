@@ -233,6 +233,13 @@ class Settings(BaseSettings):
                 raise ValueError("Wildcard CORS origin '*' is forbidden in staging/production.")
             if self.db_echo:
                 raise ValueError("DB_ECHO must be false in staging/production.")
+            if self.app_env == "production":
+                parsed_site = urlsplit(self.site_url.strip())
+                if parsed_site.scheme != "https" or not parsed_site.netloc:
+                    raise ValueError("SITE_URL must use HTTPS in production.")
+                for origin in self.cors_origins:
+                    if not origin.startswith("https://"):
+                        raise ValueError(f"CORS origin {origin!r} must use HTTPS in production.")
 
         if self.database_url is not None:
             raw_url = self.database_url.get_secret_value().strip()

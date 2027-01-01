@@ -1,0 +1,39 @@
+# Prometheus-compatible alert rule templates for Precision operations.
+# Connect to Alertmanager / PagerDuty / Slack when external monitoring is provisioned.
+groups:
+  - name: precision_availability
+    rules:
+      - alert: PrecisionApiDown
+        expr: probe_success{job="precision-api-live"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Precision API liveness probe failing"
+          runbook: "docs/production/INCIDENT_RESPONSE_RUNBOOK.md"
+
+      - alert: PrecisionDatabaseUnready
+        expr: probe_success{job="precision-api-ready"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Precision API readiness / PostgreSQL SELECT 1 failing"
+          runbook: "docs/production/INCIDENT_RESPONSE_RUNBOOK.md"
+
+      - alert: PrecisionHigh5xxErrorRate
+        expr: sum(rate(http_requests_total{service="precision-api",status=~"5.."}[5m])) / clamp_min(sum(rate(http_requests_total{service="precision-api"}[5m])), 0.001) > 0.02
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Precision API 5xx rate exceeds 2% over 5 minutes"
+
+      - alert: PrecisionAiProviderFailureSpike
+        expr: sum(increase(precision_provider_failures_total[10m])) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated Sarvam/Gemini provider failures in last 10m"
+          runbook: "docs/production/MONITORING_AND_ALERTING.md"

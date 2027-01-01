@@ -26,6 +26,7 @@ def test_default_settings_are_safe_and_honest() -> None:
 def test_production_hides_docs_by_default_and_forbids_wildcard_cors() -> None:
     prod = Settings(
         app_env="production",
+        site_url="https://app.precision.example",
         cors_origins=["https://app.precision.example"],
         _env_file=None,  # type: ignore[call-arg]
     )
@@ -34,6 +35,23 @@ def test_production_hides_docs_by_default_and_forbids_wildcard_cors() -> None:
     with pytest.raises(ValidationError):
         Settings(
             app_env="production",
+            site_url="http://localhost:3000",
+            cors_origins=["https://app.precision.example"],
+            _env_file=None,  # type: ignore[call-arg]
+        )
+
+    with pytest.raises(ValidationError):
+        Settings(
+            app_env="production",
+            site_url="https://app.precision.example",
+            cors_origins=["http://localhost:3000"],
+            _env_file=None,  # type: ignore[call-arg]
+        )
+
+    with pytest.raises(ValidationError):
+        Settings(
+            app_env="production",
+            site_url="https://app.precision.example",
             cors_origins=["*"],
             cors_allow_credentials=False,
             _env_file=None,  # type: ignore[call-arg]
@@ -42,6 +60,8 @@ def test_production_hides_docs_by_default_and_forbids_wildcard_cors() -> None:
     with pytest.raises(ValidationError):
         Settings(
             app_env="production",
+            site_url="https://app.precision.example",
+            cors_origins=["https://app.precision.example"],
             db_echo=True,
             _env_file=None,  # type: ignore[call-arg]
         )

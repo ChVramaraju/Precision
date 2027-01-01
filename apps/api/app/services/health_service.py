@@ -5,6 +5,9 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from app.core.config import Settings
+from app.integrations.ai.provider_router import build_primary_llm_provider
+from app.integrations.documents.ocr import build_ocr_engine
+from app.integrations.voice.sarvam_adapter import build_voice_provider
 from app.repositories.ports import DatabaseProbeRepository
 from app.schemas.common import (
     DependencyCheck,
@@ -93,24 +96,61 @@ class HealthService:
                     ),
                 ),
                 "ai_analysis": IntegrationCapabilityStatus(
-                    status="not_configured" if self._settings.gemini_enabled else "disabled",
+                    status=(
+                        "active"
+                        if build_primary_llm_provider(self._settings).is_configured
+                        else (
+                            "not_configured"
+                            if (self._settings.sarvam_enabled or self._settings.gemini_enabled)
+                            else "disabled"
+                        )
+                    ),
                     owner_workstream="sanjay/ai-ml",
-                    detail="Adapter port defined; concrete AI pipeline pending sanjay/ai-ml.",
+                    detail=(
+                        "Sarvam-first provider router with selective Gemini fallback active."
+                        if build_primary_llm_provider(self._settings).is_configured
+                        else "AI provider router ready; awaiting SARVAM_API_KEY/GEMINI_API_KEY."
+                    ),
                 ),
                 "document_ocr": IntegrationCapabilityStatus(
-                    status="not_configured" if self._settings.ocr_enabled else "disabled",
+                    status=(
+                        "active"
+                        if build_ocr_engine(self._settings).is_configured
+                        else ("not_configured" if self._settings.ocr_enabled else "disabled")
+                    ),
                     owner_workstream="sanjay/ai-ml",
-                    detail="Feature-gated off until extraction adapter and upload policy exist.",
+                    detail=(
+                        "Local Tesseract OCR adapter configured (PDF/DOCX extraction active)."
+                        if build_ocr_engine(self._settings).is_configured
+                        else "PDF/DOCX extraction active; Tesseract OCR disabled or missing."
+                    ),
                 ),
                 "voice_assistant": IntegrationCapabilityStatus(
-                    status="not_configured" if self._settings.sarvam_enabled else "disabled",
+                    status=(
+                        "active"
+                        if build_voice_provider(self._settings).is_configured
+                        else ("not_configured" if self._settings.sarvam_enabled else "disabled")
+                    ),
                     owner_workstream="sanjay/ai-ml",
-                    detail="Feature-gated off until Sarvam integration is approved and configured.",
+                    detail=(
+                        "Sarvam Saaras STT and Bulbul TTS adapter configured for Priya."
+                        if build_voice_provider(self._settings).is_configured
+                        else "Voice adapter ready; awaiting SARVAM_ENABLED and SARVAM_API_KEY."
+                    ),
                 ),
                 "object_storage": IntegrationCapabilityStatus(
-                    status="not_configured",
+                    status=(
+                        "active"
+                        if self._settings.object_storage_provider != "none"
+                        else "not_configured"
+                    ),
                     owner_workstream="ramaraju/backend",
-                    detail="Storage port defined; no live storage adapter configured.",
+                    detail=(
+                        f"Private object storage provider: "
+                        f"{self._settings.object_storage_provider}."
+                        if self._settings.object_storage_provider != "none"
+                        else "Private object storage provider set to 'none'."
+                    ),
                 ),
                 "background_workers": IntegrationCapabilityStatus(
                     status="not_configured" if self._settings.arq_enabled else "disabled",
