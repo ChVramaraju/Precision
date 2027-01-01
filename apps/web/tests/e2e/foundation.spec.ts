@@ -80,17 +80,15 @@ test.describe("Precision intro, full landing page, and auth handoff", () => {
     // Wait for EditorialReveal entrance opacity to settle before measuring contrast
     await expect
       .poll(async () =>
-        page
-          .getByText("Client-side demo · No live LLM connected")
-          .evaluate((el) => {
-            let opacity = 1;
-            let cur: HTMLElement | null = el as HTMLElement;
-            while (cur) {
-              opacity *= parseFloat(getComputedStyle(cur).opacity || "1");
-              cur = cur.parentElement;
-            }
-            return opacity;
-          }),
+        page.getByText("Client-side demo · No live LLM connected").evaluate((el) => {
+          let opacity = 1;
+          let cur: HTMLElement | null = el as HTMLElement;
+          while (cur) {
+            opacity *= parseFloat(getComputedStyle(cur).opacity || "1");
+            cur = cur.parentElement;
+          }
+          return opacity;
+        }),
       )
       .toBeGreaterThanOrEqual(0.999);
 
