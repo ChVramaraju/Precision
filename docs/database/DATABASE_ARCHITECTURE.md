@@ -2,7 +2,7 @@
 
 - **Engine:** PostgreSQL (`17.12` on Supabase `Precision-dev`, project ref `naqkcmraefhpnbkubual`, region South Asia Mumbai; compatible with PostgreSQL 18).
 - **ORM & Driver:** SQLAlchemy 2.1 (async) + `asyncpg` over IPv4 Session Pooler (`aws-0-ap-south-1.pooler.supabase.com:5432`, `ssl=require`).
-- **Migration Tool:** Alembic (`0001_auth_identity_and_rls` → `0002_precision_core_rls` → `0003_app_role_hardening` → `0004_rls_fn_sec_definer`).
+- **Migration Tool:** Alembic (`0001_auth_identity_and_rls` → `0002_precision_core_schema_and_rls` → `0003_precision_app_role_and_hardened_grants` → `0004_rls_fn_sec_definer` → `0005_stage3_tables_hardening` → `0006_priya_conversations`).
 - **Authentication Authority:** Supabase Auth (`auth.users`) is the sole identity provider. Precision application tables never store passwords, password hashes, access/refresh tokens, auth codes, or OAuth secrets.
 
 ## Layered Separation of Duty
