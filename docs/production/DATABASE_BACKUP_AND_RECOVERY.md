@@ -40,26 +40,38 @@ Executed against a brand-new empty scratch database on local Docker `postgres:17
 
 ---
 
-## 3. Isolated `pg_restore` Drill (Actual Result & Critical Caveat!)
+## 3. Paired `auth.users` + `public` Strict Restore Drill (Verified — ZERO `--disable-triggers`)
 
-Executed on `2027-01-01` using **`C:\Program Files\PostgreSQL\18\bin\pg_restore.exe`** against a fresh scratch database on `postgres:17-alpine` (`precision_pg17_test`), using scratch backup [`precision_dev_0006_public.dump`](file:///C:/Users/Cheku/.gemini/antigravity/brain/7760c9c2-c042-4e3d-8fb9-83fda0238f67/scratch/precision_dev_0006_public.dump) (`209,485` bytes, `435` TOC lines, `33` `TABLE DATA` entries).
+### Why `public`-Only Dumps Failed Single-Pass Restore
+An earlier drill on `precision_dev_0006_public.dump` (`209,485` bytes) revealed that `public`-only dumps fail single-pass `pg_restore --exit-on-error` with `ERROR: fk_auth_audit_auth_users` because `auth.users(id)` rows live outside `public`. In addition, `pg_dump` ignores `-n public` when `-t auth.users` is supplied on the same command, so a **paired two-archive backup** (`precision_auth_users_<stamp>.dump` + `precision_public_<stamp>.dump`) is required.
 
-### Findings
-1. **Default `public` schema collision:** Because the dump was created with `-n public`, it includes `CREATE SCHEMA public;`. Restoring into a freshly created PostgreSQL database requires `DROP SCHEMA public CASCADE;` first (after creating `auth` stubs on non-Supabase PostgreSQL).
-2. **Cross-schema FK discovery (`RESTORE_EXIT=1` on single-pass strict restore):**
-   - Full single-pass `pg_restore --no-owner --no-acl --exit-on-error` failed in `8,821.7 ms` with:
-     ```text
-     ERROR: insert or update on table "authentication_audit_events" violates foreign key constraint "fk_auth_audit_auth_users"
-     DETAIL: Key (user_id)=(46eaa5dd-e415-421f-99d3-def0b2fc1cc5) is not present in table "users".
-     ```
-   - **Why this matters:** A `public`-only dump **cannot** satisfy foreign-key constraints against `auth.users(id)` when restored onto a blank PostgreSQL server without restoring `auth.users` rows first!
-3. **Diagnostic two-pass restore (verified intact archive data & schema):**
-   - Pass 1: `pg_restore --no-owner --no-acl --schema-only --exit-on-error` → **Exit `0`**
-   - Pass 2: `pg_restore --no-owner --no-acl --data-only --disable-triggers --exit-on-error` → **Exit `0`**
-   - Restored state verified: **`33` base tables, `112` RLS policies, head `0006_priya_conversations`, `1` `user_profiles`, `1` `projects`** (`0` requirements, `0` assistant_messages in that pre-demo dump snapshot).
-   - Scratch database dropped cleanly (`SCRATCH_DROP_EXIT=0`).
+### Upgraded Script: `scripts/backup_postgres.ps1`
+- Default `-EnvFile` now resolves relative to `$PSScriptRoot\..\apps\api\.env` (no hardcoded developer worktree path).
+- New **`-IncludeAuthUsers`** switch captures a paired `pg_dump -t auth.users --data-only -Fc --no-owner --no-acl` archive alongside `precision_public_<stamp>.dump` and records both SHA-256 checksums in the manifest with a `sensitive_pii: true` encryption reminder.
 
-> **Warning:** `--disable-triggers` is **diagnostic-only** for verifying a `public`-only archive on non-Supabase PG. Never use `--disable-triggers` to declare production recovery complete unless `auth.users` has been restored first and all foreign keys are validated (`ALTER TABLE ... VALIDATE CONSTRAINT ...` or `SELECT` orphan checks).
+### Verified Full Paired Drill (`2027-01-01`, isolated PG 17 + `PostgreSQL\18\bin\pg_{dump,restore}.exe`)
+Executed between two blank scratch databases (`precision_dr_src_scratch` → `precision_dr_dst_scratch`) on local Docker `postgres:17-alpine`:
+
+1. Migrated source scratch DB `0001` → `0006` (`SRC_ALEMBIC_EXIT=0`).
+2. Seeded synthetic cross-schema rows (`SEED_EXIT=0`): `2` `auth.users`, `2` `user_profiles`, `1` `user_preferences`, `2` `workspaces`, `2` `workspace_memberships`, `1` `projects`, `1` `assistant_conversations`, `1` `assistant_messages` (Priya), `1` `authentication_audit_events`.
+3. Created paired dumps (`DUMP_AUTH_EXIT=0`, `DUMP_PUB_EXIT=0`).
+4. Restored into blank target DB with **NO `--disable-triggers`**:
+   - `pg_restore --data-only --no-owner --no-acl --exit-on-error auth_users.dump` → **`RESTORE_AUTH_EXIT=0`**
+   - `pg_restore --no-owner --no-acl --exit-on-error public.dump` → **`RESTORE_PUB_EXIT=0`**
+   - Total elapsed time: **`6,441.6 ms`**
+5. Verified target integrity: **`33|112|32|0006_priya_conversations|2|2|1|1|1|2|false/false`**
+   - `33` base tables in `public`, `112` RLS policies, **`32/32`** app tables with `ENABLE` + `FORCE ROW LEVEL SECURITY`, head `0006_priya_conversations`.
+   - Exact row counts restored: `auth.users=2`, `user_profiles=2`, `projects=1`, `assistant_messages=1`, `authentication_audit_events=1`.
+   - **`2` validated foreign-key constraints** on `authentication_audit_events` (incl. `fk_auth_audit_auth_users`).
+   - `precision_app`: `rolsuper=false`, `rolbypassrls=false`.
+6. Verified post-restore RLS tenant isolation under `SET LOCAL ROLE precision_app`:
+   - Bob (`2222...`): `projects=0, priya_messages=0, profiles=1`
+   - Alice (`1111...`): `projects=1, priya_messages=1, profiles=1`
+7. Both scratch DBs dropped and temporary synthetic dumps deleted (`DR_CLEANUP=OK`).
+
+> **Role grants caveat:** Because `--no-acl` omits object `GRANT` statements for portability, after restoring onto a brand-new database re-apply `precision_app` least-privilege grants from migrations `0003`/`0004`/`0005`/`0006` (or include ACLs when restoring back onto an identical Supabase project).
+
+> **Historical note:** The earlier `precision_dev_0006_public.dump` (`209,485 B`) diagnostic two-pass restore (`--schema-only` exit `0`, `--data-only --disable-triggers` exit `0`) is superseded by the paired strict restore procedure above.
 
 ---
 
@@ -74,17 +86,22 @@ Executed on `2027-01-01` using **`C:\Program Files\PostgreSQL\18\bin\pg_restore.
 
 ## 5. Production Backup & Recovery Procedure
 
-### Creating an Encrypted Off-Host Backup (Including `auth.users` Reference Integrity)
+### Creating an Encrypted Off-Host Paired Backup (Including `auth.users` Reference Integrity)
 ```bash
 # Run from a trusted backup job using dedicated read/backup credentials (never commit outputs!)
-pg_dump --format=custom --no-owner --no-acl \
-  --schema=public --table=auth.users \
-  "$BACKUP_DATABASE_URL" > "precision_$(date -u +%Y%m%dT%H%M%SZ).dump"
+# IMPORTANT: pg_dump `-t` overrides `-n`, so ALWAYS create two paired archives:
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+pg_dump --format=custom --no-owner --no-acl --table=auth.users --data-only \
+  "$BACKUP_DATABASE_URL" -f "precision_auth_users_${STAMP}.dump"
+pg_dump --format=custom --no-owner --no-acl --schema=public \
+  "$BACKUP_DATABASE_URL" -f "precision_public_${STAMP}.dump"
 
-sha256sum precision_*.dump > precision_*.dump.sha256
-# Encrypt with age or GPG using offline recovery key, then upload to off-host private bucket
-age -r "$BACKUP_AGE_PUBLIC_KEY" -o precision_backup.dump.age precision_*.dump
+sha256sum precision_*_"${STAMP}".dump > "precision_${STAMP}.sha256"
+# Encrypt BOTH archives (auth.users contains sensitive identity metadata) before off-host upload
+age -r "$BACKUP_AGE_PUBLIC_KEY" -o "precision_auth_users_${STAMP}.dump.age" "precision_auth_users_${STAMP}.dump"
+age -r "$BACKUP_AGE_PUBLIC_KEY" -o "precision_public_${STAMP}.dump.age" "precision_public_${STAMP}.dump"
 ```
+On Windows dev hosts, run `pwsh/powershell -File scripts/backup_postgres.ps1 -IncludeAuthUsers -VerifyRestore`.
 
 ### Quarterly Restore Drill Steps
 1. Provision an isolated scratch PostgreSQL 17 instance (never production!).

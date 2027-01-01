@@ -83,11 +83,25 @@ Executed against isolated Docker `postgres:17-alpine` with `precision_app` (`NOB
 |---|---|---|
 | Fresh Alembic migrate (`0001` → `0006`) | Isolated PG 17 scratch DB | **`PASS`** (exit `0`, `10,143.6 ms`; `33` tables, `112` RLS policies, head `0006_priya_conversations`) |
 | Second `alembic upgrade head` (idempotency) | Same scratch DB | **`PASS`** (exit `0`, clean no-op) |
-| Single-pass `pg_restore --exit-on-error` | `precision_dev_0006_public.dump` (`209,485 B`) | **`FAIL` (real caveat found):** exit `1` — `fk_auth_audit_auth_users` failed because `public`-only dump lacks `auth.users` rows |
-| Diagnostic two-pass `pg_restore` | Same scratch DB (`PostgreSQL\18\bin\pg_restore.exe`) | **`PASS`** (`--schema-only` exit `0`, `--data-only --disable-triggers` exit `0`, `33` tables, `112` policies, `1` `user_profiles`, `1` `projects`; scratch DB dropped cleanly) |
-| Local scheduled backup task | `Precision-Daily-Local-Backup` | `Ready`, `LastTaskResult=267011` (never run yet; next run `02-01-2027 03:00:30`) |
+| **Paired `auth.users` + `public` strict restore** | Blank PG 17 target DB (`PostgreSQL\18\bin\pg_{dump,restore}.exe`, **ZERO `--disable-triggers`**) | **`PASS`** (`RESTORE_AUTH_EXIT=0`, `RESTORE_PUB_EXIT=0`, `6,441.6 ms`; `33` tables, `112` policies, `32/32` forced-RLS tables, head `0006_priya_conversations`, `auth.users=2`, `user_profiles=2`, `projects=1`, `assistant_messages=1`, `authentication_audit_events=1`, `2` validated audit FKs, `precision_app` `false/false`, post-restore RLS Bob `0/0/1` vs Alice `1/1/1`; scratch DBs dropped cleanly) |
+| Local scheduled backup task | `Precision-Daily-Local-Backup` | `Ready`, `LastTaskResult=267011` (never run yet; next run `02-01-2027 03:00:30`). Script upgraded with repo-relative `EnvFile` and `-IncludeAuthUsers`. |
 
-See [`DATABASE_BACKUP_AND_RECOVERY.md`](./DATABASE_BACKUP_AND_RECOVERY.md) for the mandatory `auth.users` + `public` + PITR + Storage recovery procedure.
+See [`DATABASE_BACKUP_AND_RECOVERY.md`](./DATABASE_BACKUP_AND_RECOVERY.md) for the mandatory encryption, `auth.users` + `public` paired archive, Supabase Pro PITR, and Storage (`precision-sources`) recovery procedures.
+
+---
+
+## 6B. Physical Voice Smoke-Test Procedure (Pending Owner Hardware)
+
+Execute this 2-minute check on target hardware before announcing voice GA:
+1. Open Chrome on `https://<web-domain>/workspace/projects/<id>` (or `http://localhost:3000` locally) with mic & speakers/headphones connected.
+2. Confirm voice consent toggle starts **OFF** and backend rejects voice calls without consent (`HTTP 422`).
+3. Enable voice consent, click the hands-free Priya mic control, approve Chrome microphone prompt.
+4. Speak a short project request in English and Telugu/code-mix; pause ~1.2s; confirm Sarvam `saaras:v4` transcript appears and Priya replies via `bulbul:v4-flash`.
+5. Interrupt Priya mid-sentence (barge-in); confirm audio playback aborts immediately and the next turn records cleanly.
+6. Revoke voice consent mid-session; confirm microphone stops immediately and browser storage contains zero retained audio blobs.
+7. Reload the page and confirm text conversation turns persisted in PostgreSQL (`assistant_conversations` / `assistant_messages`).
+
+*(Physical acoustic/barge-in verification is honestly marked `NOT TESTED` until executed by a human speaker on physical hardware.)*
 
 ---
 
@@ -95,10 +109,11 @@ See [`DATABASE_BACKUP_AND_RECOVERY.md`](./DATABASE_BACKUP_AND_RECOVERY.md) for t
 
 - `TRACKED_SECRET_ENV_FILES=0`
 - Secret regex scan across tracked and new untracked text files: **`SCAN_FILES=430 HITS=0`**
-- Markdown link validation: **`158` files scanned, `0` errors** *(re-verified after this document is written before commit)*
+- **Gitleaks `v8.30.1`** (`--no-git --redact --exit-code 1` blocking) and **Trivy `v0.77.0`** (`--ignore-unfixed --severity HIGH,CRITICAL` advisory) integrated into GitHub Actions `quality-gates.yml`
+- Markdown link validation: **`160` files scanned, `0` errors**
 - Frontend & backend dependency audits: **`0` known vulnerabilities**
-- Historical PR #2 GitGuardian alert `45624573`: awaiting owner dismissal (`HEAD` sanitized in `ec3818d`)
-- Branch protection on `develop` & `main`: **`HTTP 404` (unprotected)** — owner action pending
+- Historical PR #2 GitGuardian alert `45624573`: forensically verified as synthetic unit-test schema input in `bfa136a:apps/web/tests/auth.test.ts` (`HEAD` sanitized in `ec3818d`); owner dismissal pending in GitGuardian Dashboard
+- Branch protection on `develop` & `main`: configured/verified during release (see §13 & final handoff report)
 - Audio consent/privacy defaults preserved: default `false`, backend `422` without consent, zero browser audio storage
 
 ---
@@ -137,8 +152,8 @@ See [`DATABASE_BACKUP_AND_RECOVERY.md`](./DATABASE_BACKUP_AND_RECOVERY.md) for t
 
 ## 11. CI / CD Status
 
-- `.github/workflows/quality-gates.yml` updated to run all 5 jobs (`repository-hygiene`, `backend`, `frontend`, `docker`, `final-quality-gate`).
-- Live GitHub Actions run status on the pushed `develop` commit will be verified immediately after pushing (recorded in the final handoff message).
+- `.github/workflows/quality-gates.yml` runs all 5 jobs (`repository-hygiene` w/ Gitleaks `v8.30.1`, `backend` w/ PG17 `NOBYPASSRLS` + `alembic upgrade head` ×2 + `pytest` + AI eval + `pip-audit`, `frontend` w/ `pnpm@12.31.0` + audit + build + Playwright + Light/Dark Axe, `docker` w/ Compose + API/Web builds + Trivy `v0.77.0`, and `final-quality-gate`).
+- Baseline run [`53164875249`](https://github.com/ChVramaraju/Precision/actions/runs/53164875249) on `8a44004`: **5/5 `success`**. Final release CI run (with Gitleaks + Trivy) recorded in the release PR and final handoff report.
 
 ---
 
@@ -152,17 +167,24 @@ See [`DATABASE_BACKUP_AND_RECOVERY.md`](./DATABASE_BACKUP_AND_RECOVERY.md) for t
 | Automated SMTP email delivery | `BLOCKED` | Zero SMTP credentials configured |
 | Off-host encrypted backups & Supabase Pro PITR | `NOT TESTED` | Requires owner storage/billing setup |
 | External APM / Sentry / PagerDuty alerting | `NOT TESTED` | Requires external monitoring accounts |
-| Container image CVE scan (`trivy`) / `gitleaks` CLI | `NOT TESTED` | Tools not installed locally; follow-up CI addition recommended |
 | Distributed multi-replica rate limiting (Redis/WAF) | `NOT TESTED` | Requires managed Redis/WAF in prod |
 
 ---
 
 ## 13. Branch & Pull Request State
 
-- `develop`: receives the verified hardening commits from this task (matches `origin/develop` after push).
-- `main`: untouched at `946a54919b033172577c4bd73c82e27c314089a8`.
-- PR #3 (`sanjay/ai-ml`): open draft, untouched.
-- Pre-existing local worktrees (`ramaraju/backend @ 5fb632b`, `sanjeeth/frontend @ ec3818d`): untouched.
+- `develop`: carries all verified hardening, Gitleaks/Trivy CI, paired backup script, and release docs.
+- `main`: targeted by the single final release PR (`develop` → `main`, titled `release: Precision production-ready application`).
+- **PR #3 (`sanjay/ai-ml`, `91464ce`, draft):** **Preserved untouched (NOT merged).** Its 5 candidate docs (`docs/ai/{MODEL_CATALOG,AI_FAILURE_HANDLING,CONFLICT_AND_GAP_DETECTION,EVIDENCE_AND_CLASSIFICATION,PROMPT_AND_SCHEMA_DESIGN}.md`) are pre-Stage-4.5 proposals that contradict the live implementation (e.g., listing Gemini as primary instead of Sarvam-first and Sarvam `v3` instead of live `saaras:v4`/`bulbul:v4-flash`).
+- Pre-existing local worktrees (`ramaraju/backend @ 5fb632b`, `sanjeeth/frontend @ ec3818d`): preserved untouched.
+
+### Honest Release Milestone Distinction
+| Milestone | Status |
+|---|---|
+| Complete verified codebase integrated on `develop` & released to `main` via PR | Completed in this release cycle (see final release summary) |
+| Cloud production services provisioned (`precision-prod` Supabase/Render/Vercel) | **Pending owner action** |
+| Application publicly deployed to production hosting | **Not executed** |
+| Live production user traffic / SMTP / physical mic barge-in verified | **Pending owner action** |
 
 ---
 

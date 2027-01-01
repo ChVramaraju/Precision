@@ -60,7 +60,8 @@ Template alert rules live at [`infra/monitoring/alert-rules.yml`](../../infra/mo
    - Frontend: install `@sentry/nextjs`, configure `NEXT_PUBLIC_SENTRY_DSN` with Replay disabled for workspace audio/text privacy.
 3. **Log retention:** Ship container `stdout` JSON logs to a log store with `30–90` day retention and index on `request_id`, `status_code`, and `severity`.
 4. **AI spend budget alerts:** Configure monthly spend caps and `50%` / `80%` / `100%` email alerts inside both **Sarvam AI** and **Google AI Studio / Cloud Billing** dashboards.
-5. **Key metrics to track on dashboards:**
+5. **Multi-replica rate limiting:** `infra/deployment/nginx/precision-gateway.conf` enforces per-IP limits (`general` 120r/m, `ai` 15r/m, `voice` 20r/m → HTTP `429`) in local worker memory only. For multi-replica production, enforce global distributed limits at Cloudflare WAF / API gateway / Redis-backed limiter (no Redis dependency is bundled until multi-replica traffic requires it).
+6. **Key metrics to track on dashboards:**
    - API availability (`/health/live`, `/health/ready` success `%`)
    - Request p50/p95/p99 latency by route template
    - 4xx / 429 (rate-limit) / 5xx counts

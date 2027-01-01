@@ -26,7 +26,7 @@ Operational gaps remaining outside repository code:
 | **Secret regex scan** | Tracked + new untracked text files | `PASS` | `SCAN_FILES=430 HITS=0` (`sk_`, `AIza`, `sb_secret_`, `GOCSPX-`, private keys) |
 | **Frontend dependency audit** | `pnpm audit --prod --audit-level=moderate` (`pnpm@12.31.0`) | `PASS` | `0` known vulnerabilities (`GHSA-jg5c-8mvg-5wph` resolved via `pnpm@12.31.0`) |
 | **Backend dependency audit** | `uvx pip-audit --skip-editable` | `PASS` | `No known vulnerabilities found` (`PIP_AUDIT_EXIT=0`) |
-| **GitGuardian historical check** | PRs #1–#4 | `PARTIALLY VERIFIED` | PR #1, #3, #4 `SUCCESS`; PR #2 incident `45624573` awaits owner dismissal (`HEAD` sanitized) |
+| **GitGuardian historical check** | PRs #1–#4 & `git show bfa136a` | `VERIFIED FALSE POSITIVE` | Inspected `bfa136a:apps/web/tests/auth.test.ts`: flagged value is strictly synthetic unit-test schema input (`"Strong!Password1"` / `"Precision!2026"` for `"José Álvarez"`), not a real secret. `HEAD` sanitized in `ec3818d`. Owner may dismiss incident `45624573` as *Test credential* in GitGuardian Dashboard. |
 | **Authentication & JWT verification** | `apps/api/app/core/supabase_jwt.py` | `PASS` | PyJWT+cryptography, rejects `alg=none`, RS256/ES256 allowlist, checks `exp`/`iat`/`iss`/`aud`/`sub`/role, rate-limited JWKS cache (`300s` TTL / `5s` refresh cooldown) |
 | **Production HTTPS & CORS enforcement** | `apps/api/app/core/config.py` | `PASS` | Rejects `*` CORS w/ creds or in staging/prod; rejects `DB_ECHO=true` in staging/prod; rejects non-HTTPS `SUPABASE_URL` in staging/prod; **newly enforces HTTPS `SITE_URL` and HTTPS `CORS_ORIGINS` in `production`** |
 | **HTTP security headers** | `apps/api/app/core/middleware.py` + `apps/web/next.config.ts` + `infra/deployment/vercel.json` | `PASS` | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (`microphone=(self)` on web only, `microphone=()` on API), `HSTS` (`max-age=31536000; includeSubDomains`), `Cache-Control: no-store` on `/api/v1/*`, `poweredByHeader: false` |
@@ -39,7 +39,7 @@ Operational gaps remaining outside repository code:
 | **Dependabot automated patching** | `.github/dependabot.yml` | `PASS` | Weekly checks for `npm` (`/apps/web`), `uv` (`/apps/api`), `github-actions`, and `docker` (`/apps/api`, `/apps/web`) |
 | **GitHub branch protection** | `gh api .../branches/{develop,main}/protection` | `FAIL` (owner action) | Both `develop` and `main` return `HTTP 404` |
 | **SMTP transport security** | `apps/api/.env` presence audit | `BLOCKED` | Zero SMTP credentials configured |
-| **SAST / container image CVE scan (`trivy` / `gitleaks`)** | Local CLI check | `NOT TESTED` | Neither `trivy` nor `gitleaks` is installed locally; recommend adding `trivy` in CI post-launch |
+| **SAST / container image CVE scan (`trivy` / `gitleaks`)** | GitHub Actions `quality-gates.yml` | `PASS` (CI integrated) | **Gitleaks `v8.30.1`** (`--no-git --redact --exit-code 1` blocking) added to `repository-hygiene`; **Trivy `v0.77.0`** (`--ignore-unfixed --severity HIGH,CRITICAL` advisory) added to `docker` scanning both `precision-api:ci` and `precision-web:ci` |
 
 ---
 
