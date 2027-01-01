@@ -1,7 +1,7 @@
 # Precision Next.js 16 production container image (multi-stage standalone runtime).
 # Build context: apps/web
 # Public build-time variables only — NEVER pass secrets or service-role keys as build args!
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 
 ENV NEXT_TELEMETRY_DISABLED=1 \
     PNPM_HOME="/pnpm" \
@@ -32,7 +32,7 @@ ENV NEXT_PUBLIC_APP_NAME=${NEXT_PUBLIC_APP_NAME} \
 
 RUN pnpm run build
 
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production \
