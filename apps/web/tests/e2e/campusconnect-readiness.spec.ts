@@ -8,6 +8,7 @@ import path from "node:path";
  * FastAPI :8001 (live Sarvam + Gemini + Tesseract + PG 17.12 NOBYPASSRLS) + Next.js :3001 stack.
  */
 const RUN_LIVE = process.env.PRECISION_RUN_AUTH_E2E === "1";
+const E2E_PASS = process.env.PRECISION_E2E_PASSWORD ?? "";
 const BASE_URL = process.env.PRECISION_E2E_BASE_URL ?? "http://127.0.0.1:3001";
 const API_BASE = process.env.PRECISION_E2E_API_BASE_URL ?? "http://127.0.0.1:8001/api/v1";
 const AUTH_BASE = process.env.PRECISION_E2E_AUTH_URL ?? "http://127.0.0.1:54397/auth/v1";
@@ -42,7 +43,7 @@ test.describe("CampusConnect Final Customer Readiness E2E", () => {
     await expect(page).toHaveURL(/\/login/);
 
     // 3. Valid login as Tenant A
-    await page.getByLabel(/^Password$/i).fill("SyntheticE2EPass123!");
+    await page.getByLabel(/^Password$/i).fill(E2E_PASS);
     await page.getByRole("button", { name: /^Sign In$/i }).click();
     await expect(page).toHaveURL(/\/workspace/, { timeout: 25_000 });
 
@@ -89,7 +90,7 @@ test.describe("CampusConnect Final Customer Readiness E2E", () => {
 
     // Validate API-side invariants on extracted requirements
     const tokARes = await request.post(`${AUTH_BASE}/token?grant_type=password`, {
-      data: { email: "tenant-a@precision.test", password: "SyntheticE2EPass123!" },
+      data: { email: "tenant-a@precision.test", password: E2E_PASS },
     });
     const tokA = ((await tokARes.json()) as { access_token: string }).access_token;
     const bundleRes = await request.get(`${API_BASE}/projects/${projectId}/bundle`, {
@@ -431,7 +432,7 @@ test.describe("CampusConnect Final Customer Readiness E2E", () => {
 
     // 20. Two-tenant isolation (Tenant B cannot access CampusConnect)
     const tokBRes = await request.post(`${AUTH_BASE}/token?grant_type=password`, {
-      data: { email: "tenant-b@precision.test", password: "SyntheticE2EPass123!" },
+      data: { email: "tenant-b@precision.test", password: E2E_PASS },
     });
     const tokB = ((await tokBRes.json()) as { access_token: string }).access_token;
     for (const url of [
@@ -448,7 +449,7 @@ test.describe("CampusConnect Final Customer Readiness E2E", () => {
     const pageB = await ctxB.newPage();
     await pageB.goto(`${BASE_URL}/login`);
     await pageB.getByLabel(/Email/i).fill("tenant-b@precision.test");
-    await pageB.getByLabel(/^Password$/i).fill("SyntheticE2EPass123!");
+    await pageB.getByLabel(/^Password$/i).fill(E2E_PASS);
     await pageB.getByRole("button", { name: /^Sign In$/i }).click();
     await expect(pageB).toHaveURL(/\/workspace/, { timeout: 25_000 });
     await pageB.goto(`${BASE_URL}/workspace/projects`);
