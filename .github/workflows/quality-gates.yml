@@ -156,7 +156,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Validate Compose production-like file
-        run: docker compose -f infra/docker/docker-compose.prod.yml config --quiet
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp apps/api/.env.example apps/api/.env
+          trap 'rm -f apps/api/.env' EXIT
+          docker compose -f infra/docker/docker-compose.prod.yml config --quiet
       - name: Build backend Docker image
         run: docker build -t precision-api:ci -f apps/api/Dockerfile apps/api
       - name: Build frontend Docker image
