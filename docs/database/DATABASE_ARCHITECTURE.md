@@ -10,9 +10,9 @@
 1. **Supabase Auth (`auth.users`):** Handles Google OAuth PKCE, email/password credentials, verification, recovery, refresh tokens, and sign-out.
 2. **FastAPI Runtime (`DATABASE_URL` → `precision_app`):** Connects directly through Supabase Session Pooler as dedicated `NOBYPASSRLS` role **`precision_app`**. Every transaction invokes `apply_rls_user_context(session, user_id)` (`SELECT set_config('app.current_user_id', :uid, true)`), binding the verified JWT UUID transaction-locally (`is_local = true`).
 3. **Migration Runner (`MIGRATION_DATABASE_URL` → `postgres`):** Reserved strictly for Alembic DDL and schema maintenance. `apps/api/app/db/migrations/env.py` prioritizes `MIGRATION_DATABASE_URL` over `DATABASE_URL`.
-4. **PostgreSQL Row Level Security:** All **27** application tables enforce `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` with **95** live policies.
+4. **PostgreSQL Row Level Security:** All **32** application tables (`33` public tables including `alembic_version`) enforce `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` with **112** live policies.
 
-## Domain Boundaries (27 Tables)
+## Domain Boundaries (32 Application Tables)
 
 - **Identity & Audit (5, `0001`):** `user_profiles`, `user_preferences`, `workspaces`, `workspace_memberships`, `authentication_audit_events`.
 - **Workspace & Projects (2, `0002`):** `workspace_invitations`, `projects`.
@@ -27,3 +27,5 @@
 Database-level triggers enforce immutability independent of application code:
 - `source_requests`: `trg_source_requests_immutable_text` blocks modifying `original_text` or `content_sha256`; `trg_source_requests_no_delete` blocks deletes.
 - `blueprint_versions`, `entity_versions`, `activity_events`: `BEFORE UPDATE OR DELETE` triggers reject mutation (`ERRCODE = 'check_violation'`). Restoring a historical version always inserts a new row referencing `restored_from_version_id`.
+- **Privacy, Extractions & Collaboration (3, `0005`):** `privacy_requests`, `source_file_extractions`, `project_comments`.
+- **Priya Assistant Persistence (2, `0006`):** `assistant_conversations`, `assistant_messages`.

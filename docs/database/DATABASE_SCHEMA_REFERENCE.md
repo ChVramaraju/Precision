@@ -1,4 +1,4 @@
-# Precision Database Schema Reference (`0004_rls_fn_sec_definer`)
+# Precision Database Schema Reference (`0006_priya_conversations`)
 
 All primary keys are UUIDs, timestamps are timezone-aware (`timestamptz`), and every tenant-scoped table carries `workspace_id` for direct RLS evaluation without recursive joins.
 
@@ -38,3 +38,13 @@ All primary keys are UUIDs, timestamps are timezone-aware (`timestamptz`), and e
 | `export_artifacts` | `export_format` (`MARKDOWN`/`JSON`/`PDF`/`DOCX`), `storage_object_key` (safe check), `content_sha256`, `byte_size >= 0`, `status` | `(workspace_id, project_id)` |
 | `entity_versions` | `entity_type`, `entity_id`, `version_number >= 1`, `parent_version_id`, `restored_from_version_id`, `read_only = true` (immutable trigger) | UNIQUE `(entity_type, entity_id, version_number)` |
 | `activity_events` | `workspace_id`, `project_id`, `actor_user_id`, `category`, `action`, `entity_type`, `entity_id`, `summary`, `request_id` (immutable trigger) | `(workspace_id, occurred_at)`, `(project_id, occurred_at)` |
+
+## 3. Stage 3 & Priya Assistant Tables (`0005`–`0006`)
+
+| Table | Purpose | Migration |
+|---|---|---|
+| `privacy_requests` | User data export and deletion lifecycle records (no auto-destructive wipe) | `0005_stage3_tables_hardening` |
+| `source_file_extractions` | Persisted OCR/PDF/DOCX extraction text & page provenance | `0005_stage3_tables_hardening` |
+| `project_comments` | Tenant-scoped collaborative review comments with `OPEN`/`RESOLVED` status | `0005_stage3_tables_hardening` |
+| `assistant_conversations` | Persistent Priya assistant conversation threads per user & project | `0006_priya_conversations` |
+| `assistant_messages` | Immutable-ordered Priya user & assistant turns with citations metadata | `0006_priya_conversations` |

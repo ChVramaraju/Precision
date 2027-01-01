@@ -1,10 +1,10 @@
 # Precision Database Security
 
-## Verified Live Security Posture (`Precision-dev`, `0004_rls_fn_sec_definer`)
+## Verified Live Security Posture (`Precision-dev`, `0006_priya_conversations`)
 
 - **Runtime role:** FastAPI connects directly via IPv4 Session Pooler as **`precision_app.naqkcmraefhpnbkubual`** with:
   - `rolsuper = false`, `rolbypassrls = false`, `rolcanlogin = true`, `rolcreatedb = false`, `rolcreaterole = false`, `rolinherit = false`, `rolreplication = false`.
-- **RLS coverage:** **27/27** application tables have both `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` with **95** active policies (`17` identity + `78` core domain).
+- **RLS coverage:** **32/32** application tables (`33` public tables including `alembic_version`) enforce `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` with **112** active policies (`17` identity + `78` core domain + `17` Stage 3 & Priya tables from `0005`–`0006`).
 - **No-context check:** Querying `public.user_profiles` directly as `precision_app` without `app.current_user_id` returns **`0` rows**.
 - **Public table privilege audit:**
   - `anon`: **`0` grants** across all 28 `public` tables (including `alembic_version`).
