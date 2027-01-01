@@ -62,6 +62,38 @@ test.describe("Precision intro, full landing page, and auth handoff", () => {
       page.getByText(/Original source preserved verbatim:/i).getByText(/reschedule appointments/i),
     ).toBeVisible();
 
+    // Wait for EditorialReveal entrance opacity to settle before measuring contrast
+    await expect
+      .poll(async () =>
+        page.getByText("Client-side demo · No live LLM connected").evaluate((el) => {
+          let opacity = 1;
+          let cur: HTMLElement | null = el as HTMLElement;
+          while (cur) {
+            opacity *= parseFloat(getComputedStyle(cur).opacity || "1");
+            cur = cur.parentElement;
+          }
+          return opacity;
+        }),
+      )
+      .toBeGreaterThanOrEqual(0.999);
+
+    // Wait for EditorialReveal entrance opacity to settle before measuring contrast
+    await expect
+      .poll(async () =>
+        page
+          .getByText("Client-side demo · No live LLM connected")
+          .evaluate((el) => {
+            let opacity = 1;
+            let cur: HTMLElement | null = el as HTMLElement;
+            while (cur) {
+              opacity *= parseFloat(getComputedStyle(cur).opacity || "1");
+              cur = cur.parentElement;
+            }
+            return opacity;
+          }),
+      )
+      .toBeGreaterThanOrEqual(0.999);
+
     // Axe WCAG 2.0/2.1 AA audit in default Light mode
     const axeLight = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
