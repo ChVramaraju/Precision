@@ -34,7 +34,9 @@ function getReducedMotionSnapshot(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function buildDynamicStageLighting(envWeights: readonly [number, number, number, number, number]): string {
+function buildDynamicStageLighting(
+  envWeights: readonly [number, number, number, number, number],
+): string {
   const [w0, w1, w2, w3, w4] = envWeights;
   return [
     `radial-gradient(ellipse 90% 46% at 50% 94%, rgba(255,168,66,${(0.22 * w0).toFixed(3)}) 0%, transparent 62%)`,
@@ -124,15 +126,12 @@ export function IntroExperience() {
     }
   }, []);
 
-  const registerStageTick = useCallback(
-    (fn: StageTickFn | null) => {
-      stageTickRef.current = fn;
-      if (fn) {
-        fn(sampleRef.current, ambientClockRef.current, ambientDimRef.current);
-      }
-    },
-    [],
-  );
+  const registerStageTick = useCallback((fn: StageTickFn | null) => {
+    stageTickRef.current = fn;
+    if (fn) {
+      fn(sampleRef.current, ambientClockRef.current, ambientDimRef.current);
+    }
+  }, []);
 
   const registerOverlayUpdate = useCallback((fn: OverlayUpdateFn | null) => {
     overlayTickRef.current = fn;

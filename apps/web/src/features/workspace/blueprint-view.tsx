@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { ProjectCommentsPanel } from "./project-comments-panel";
 import { ProjectHeader, ProjectNotFoundState } from "./project-header";
 import { useWorkspaceStore } from "./workspace-store";
 
 export function BlueprintView({ projectId }: { projectId: string }) {
+  const dataMode = useWorkspaceStore((s) => s.dataMode);
   const project = useWorkspaceStore((s) => s.projects.find((p) => p.id === projectId));
 
   if (!project) return <ProjectNotFoundState />;
@@ -15,9 +17,9 @@ export function BlueprintView({ projectId }: { projectId: string }) {
   const sections = [
     {
       label: "Original Request",
-      count: "1 verbatim",
+      count: `${project.sourceRequestCount} verbatim`,
       href: `${base}/requirements`,
-      detail: project.originalRequest,
+      detail: project.originalRequest || "No source request saved yet.",
     },
     {
       label: "Confirmed Requirements",
@@ -60,6 +62,21 @@ export function BlueprintView({ projectId }: { projectId: string }) {
       count: `${project.architecture.filter((a) => a.status === "ACCEPTED").length} accepted / ${project.architecture.filter((a) => a.status === "PROPOSED").length} proposed`,
       href: `${base}/architecture`,
       detail: "Proposals stay visually separate until explicitly accepted.",
+    },
+    {
+      label: "Decisions & Unresolved",
+      count: `${project.decisions.filter((d) => d.status === "PROPOSED").length} open / ${project.decisions.length} total`,
+      href: `${base}/decisions`,
+      detail:
+        project.decisions.filter((d) => d.status === "PROPOSED").length > 0
+          ? "Unresolved proposed decisions require explicit review."
+          : "All recorded decisions have been reviewed.",
+    },
+    {
+      label: "Visual Previews",
+      count: `${project.visualPages.length} screens`,
+      href: `${base}/preview`,
+      detail: "Schema-validated visual-spec-v1 wireframes (proposed UI only).",
     },
     {
       label: "Approved Deliverables",
@@ -143,7 +160,9 @@ export function BlueprintView({ projectId }: { projectId: string }) {
                 return (
                   <tr key={r.id}>
                     <td className="py-2.5 pe-4 font-mono text-[10.5px] text-[var(--accent)]">
-                      {r.id}
+                      <Link href={`${base}/requirements`} className="hover:underline">
+                        {r.id}
+                      </Link>
                     </td>
                     <td className="py-2.5 pe-4 font-medium text-[var(--fg)]">{r.title}</td>
                     <td className="py-2.5 pe-4">
@@ -164,6 +183,8 @@ export function BlueprintView({ projectId }: { projectId: string }) {
           </table>
         </div>
       </section>
+
+      <ProjectCommentsPanel projectId={project.id} enabled={dataMode === "live"} />
     </div>
   );
 }

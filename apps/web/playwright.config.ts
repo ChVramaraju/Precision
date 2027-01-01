@@ -20,10 +20,14 @@ export default defineConfig({
       use: { ...devices["Pixel 7"] },
     },
   ],
-  webServer: {
-    command: "pnpm exec next start -H 127.0.0.1 -p 3000",
-    url: "http://127.0.0.1:3000",
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  ...(process.env.PRECISION_RUN_AUTH_E2E === "1"
+    ? {}
+    : {
+        webServer: {
+          command: "pnpm exec next start -H 127.0.0.1 -p 3000",
+          url: "http://127.0.0.1:3000",
+          reuseExistingServer: !process.env.CI,
+          timeout: 60_000,
+        },
+      }),
 });

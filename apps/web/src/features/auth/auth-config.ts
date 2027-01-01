@@ -1,60 +1,51 @@
 import { publicEnv } from "@/lib/env";
 
 /**
- * Planned backend authentication API routes owned by `apps/api`.
- * Kept in one contract map so frontend requests and future backend OpenAPI stay aligned.
+ * FastAPI backend application authorization endpoints (Supabase Auth is the identity authority).
+ * Kept aligned with packages/contracts/openapi/precision-api-v1.openapi.json.
  */
-export const AUTH_ENDPOINTS = {
-  signIn: "/auth/login",
-  signUp: "/auth/signup",
-  signOut: "/auth/logout",
+export const AUTH_BACKEND_ENDPOINTS = {
+  status: "/auth/status",
+  me: "/auth/me",
   session: "/auth/session",
-  forgotPassword: "/auth/forgot-password",
-  resetPassword: "/auth/reset-password",
-  verifyEmail: "/auth/verify-email",
-  resendVerification: "/auth/resend-verification",
-  googleOAuthStart: "/auth/oauth/google/start",
-  googleOAuthCallback: "/auth/oauth/google/callback",
+  profile: "/auth/profile",
+  permissions: "/auth/permissions",
+  logout: "/auth/logout",
 } as const;
 
 export const AUTH_DEFAULT_REDIRECT = "/workspace";
 
+/** Minimal Google OIDC scopes requested through Supabase Auth (never Gmail/Drive/Contacts). */
+export const AUTH_MINIMAL_GOOGLE_SCOPES = "openid email profile" as const;
+
 export const AUTH_REQUIRED_ENV_VARS = [
-  "NEXT_PUBLIC_API_BASE_URL",
   "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-  "GOOGLE_OAUTH_CLIENT_ID (backend only)",
-  "GOOGLE_OAUTH_CLIENT_SECRET (backend only)",
+  "NEXT_PUBLIC_API_BASE_URL",
 ] as const;
 
 export interface AuthIntegrationStatus {
-  /** True only when live backend auth endpoints are explicitly enabled via public config. */
+  /** True only when both public Supabase URL and publishable/anon key are configured. */
   isBackendConfigured: boolean;
-  /** True only when a Supabase/OAuth provider origin is also configured for Google OAuth. */
+  /** True when Supabase Auth is configured (Google provider itself must also be enabled in Supabase). */
   isGoogleOAuthConfigured: boolean;
   apiBaseUrl: string;
-  modeLabel: "Backend integration pending" | "Live authentication configured";
+  modeLabel: "Supabase Auth pending configuration" | "Supabase Auth configured";
 }
 
 /**
  * Checks public runtime config only — never inspects or exposes server secrets.
- * Because `apps/api` and OAuth credentials are not connected in this milestone,
- * this intentionally returns `false` unless explicitly configured.
  */
 export function getAuthIntegrationStatus(): AuthIntegrationStatus {
-  const hasExplicitLiveFlag = process.env.NEXT_PUBLIC_AUTH_LIVE === "true";
-  const hasSupabaseUrl = Boolean(publicEnv.NEXT_PUBLIC_SUPABASE_URL);
-  const hasSupabaseKey = Boolean(publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-  const isBackendConfigured = hasExplicitLiveFlag;
-  const isGoogleOAuthConfigured = hasExplicitLiveFlag && hasSupabaseUrl && hasSupabaseKey;
+  const hasSupabaseUrl = Boolean(publicEnv.NEXT_PUBLIC_SUPABASE_URL.trim());
+  const hasSupabaseKey = Boolean(publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY.trim());
+  const isConfigured = hasSupabaseUrl && hasSupabaseKey;
 
   return {
-    isBackendConfigured,
-    isGoogleOAuthConfigured,
+    isBackendConfigured: isConfigured,
+    isGoogleOAuthConfigured: isConfigured,
     apiBaseUrl: publicEnv.NEXT_PUBLIC_API_BASE_URL.replace(/\/+$/, ""),
-    modeLabel: isBackendConfigured
-      ? "Live authentication configured"
-      : "Backend integration pending",
+    modeLabel: isConfigured ? "Supabase Auth configured" : "Supabase Auth pending configuration",
   };
 }
 
@@ -65,7 +56,12 @@ export function getAuthIntegrationStatus(): AuthIntegrationStatus {
 export function sanitizeReturnPath(raw: string | null | undefined): string {
   if (!raw) return AUTH_DEFAULT_REDIRECT;
   const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.includes("\\") ||
+    /[\r\n\x00]/.test(trimmed)
+  ) {
     return AUTH_DEFAULT_REDIRECT;
   }
   if (/^\/[a-z]+:/i.test(trimmed)) {
@@ -74,7 +70,7 @@ export function sanitizeReturnPath(raw: string | null | undefined): string {
   return trimmed;
 }
 
-/** Masks an email address for display on verification screens (e.g. "sa•••@example.com"). */
+/** Masks an email address for display on verification screens (e.g. "sa•••h@example.com"). */
 export function maskEmail(email: string): string {
   const trimmed = email.trim();
   const atIndex = trimmed.indexOf("@");

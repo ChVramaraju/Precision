@@ -366,11 +366,7 @@ export function ParticleStage({
       const narrowPush = portraitT * 3.1 + (isShortViewport ? 1.95 : 0);
       const compactLookShiftY = isCompactViewport ? -0.1 * (s.envWeights[2] + s.envWeights[3]) : 0;
 
-      camera.position.set(
-        s.camX + smoothPx,
-        s.camY + smoothPy,
-        s.camZ + narrowPush,
-      );
+      camera.position.set(s.camX + smoothPx, s.camY + smoothPy, s.camZ + narrowPush);
       camera.lookAt(s.lookX, s.lookY + compactLookShiftY, s.lookZ);
 
       renderer.render(scene, camera);

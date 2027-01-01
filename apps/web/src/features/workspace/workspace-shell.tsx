@@ -16,6 +16,7 @@ import {
   Home,
   Layers,
   LayoutTemplate,
+  LogOut,
   Menu,
   MessageSquare,
   Plus,
@@ -27,10 +28,12 @@ import {
 } from "lucide-react";
 import { PrecisionWordmark } from "@/components/brand/precision-mark";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { useAuth } from "@/features/auth/auth-provider";
 import { cn } from "@/lib/utils";
 import { PriyaPanel } from "./priya-panel";
 import { WorkspaceAmbientBackdrop } from "./workspace-ambient";
 import { useWorkspaceStore } from "./workspace-store";
+import { WorkspaceLiveSync } from "./workspace-sync";
 
 interface NavItem {
   label: string;
@@ -42,7 +45,15 @@ interface NavItem {
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { user: authUser, backendMe, profile, signOut } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
 
+  const workspaces = useWorkspaceStore((s) => s.workspaces);
+  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+  const setActiveWorkspaceId = useWorkspaceStore((s) => s.setActiveWorkspaceId);
+  const syncLoading = useWorkspaceStore((s) => s.syncLoading);
+  const syncError = useWorkspaceStore((s) => s.syncError);
+  const setSyncStatus = useWorkspaceStore((s) => s.setSyncStatus);
   const projects = useWorkspaceStore((s) => s.projects);
   const activeProjectId = useWorkspaceStore((s) => s.activeProjectId);
   const setActiveProjectId = useWorkspaceStore((s) => s.setActiveProjectId);
@@ -55,6 +66,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobilePriyaOpen, setMobilePriyaOpen] = useState(false);
+  const [priyaExpanded, setPriyaExpanded] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -95,9 +107,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   }, [commandOpen, setCommandOpen]);
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0];
-  const projBase = activeProject
-    ? `/workspace/projects/${activeProject.id}`
-    : "/workspace/projects/new";
+  const projectHref = (suffix: string) =>
+    activeProject ? `/workspace/projects/${activeProject.id}/${suffix}` : "/workspace/projects/new";
 
   const mainNav: NavItem[] = [
     { label: "Overview", href: "/workspace", icon: Home, matchExact: true },
@@ -106,19 +117,19 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   ];
 
   const intelligenceNav: NavItem[] = [
-    { label: "Requirements", href: `${projBase}/requirements`, icon: CheckSquare },
-    { label: "Clarifications", href: `${projBase}/clarifications`, icon: MessageSquare },
-    { label: "Architecture", href: `${projBase}/architecture`, icon: Layers },
-    { label: "Preview Studio", href: `${projBase}/preview`, icon: LayoutTemplate },
-    { label: "Decisions", href: `${projBase}/decisions`, icon: Scale },
-    { label: "Blueprint", href: `${projBase}/blueprint`, icon: BookOpen },
+    { label: "Requirements", href: projectHref("requirements"), icon: CheckSquare },
+    { label: "Clarifications", href: projectHref("clarifications"), icon: MessageSquare },
+    { label: "Architecture", href: projectHref("architecture"), icon: Layers },
+    { label: "Preview Studio", href: projectHref("preview"), icon: LayoutTemplate },
+    { label: "Decisions", href: projectHref("decisions"), icon: Scale },
+    { label: "Blueprint", href: projectHref("blueprint"), icon: BookOpen },
   ];
 
   const deliveryNav: NavItem[] = [
-    { label: "Brief Builder", href: `${projBase}/brief`, icon: FileText },
-    { label: "Deliverables", href: `${projBase}/deliverables`, icon: GitBranch },
-    { label: "Exports", href: `${projBase}/exports`, icon: Download },
-    { label: "Version History", href: `${projBase}/history`, icon: History },
+    { label: "Brief Builder", href: projectHref("brief"), icon: FileText },
+    { label: "Deliverables", href: projectHref("deliverables"), icon: GitBranch },
+    { label: "Exports", href: projectHref("exports"), icon: Download },
+    { label: "Version History", href: projectHref("history"), icon: History },
   ];
 
   const accountNav: NavItem[] = [
@@ -151,7 +162,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       }));
     return [...projectHits, ...routeHits].slice(0, 8);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, projects, activeProject?.id, projBase]);
+  }, [query, projects, activeProject?.id]);
 
   const renderNavSection = (title: string | null, items: NavItem[]) => (
     <div className="space-y-1">
@@ -201,6 +212,30 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         </span>
       </div>
 
+      {/* Workspace switcher (when backed by live PostgreSQL) */}
+      {workspaces.length > 0 ? (
+        <div className="px-3 pb-1.5">
+          <label htmlFor="active-workspace-select" className="visually-hidden">
+            Active workspace
+          </label>
+          <select
+            id="active-workspace-select"
+            value={activeWorkspaceId}
+            onChange={(e) => {
+              setActiveWorkspaceId(e.target.value);
+              router.push("/workspace");
+            }}
+            className="min-h-8 w-full rounded-lg border border-[var(--ws-border-strong)] bg-[var(--ws-panel-subtle)] px-2.5 text-[11px] font-semibold text-[var(--accent)]"
+          >
+            {workspaces.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name} ({w.role})
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+
       {/* Active project quick switcher */}
       {projects.length > 0 ? (
         <div className="px-3 pb-2">
@@ -236,8 +271,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         {renderNavSection("Account", accountNav)}
       </nav>
 
-      {/* Honest Demo Account Badge */}
-      <div className="shrink-0 border-t border-[var(--ws-border)] p-3">
+      {/* Verified Account Footer (honest demo state when auth is unconfigured) */}
+      <div className="shrink-0 space-y-2 border-t border-[var(--ws-border)] p-3">
         <Link
           href="/workspace/settings"
           className="flex items-center gap-2.5 rounded-xl border border-[var(--ws-border)] bg-[var(--ws-panel-bg)] p-2.5 transition-colors hover:bg-[var(--ws-panel-subtle)]"
@@ -246,21 +281,52 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             aria-hidden="true"
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#6e2468] to-[#c9a86a] text-xs font-bold text-[#fff8ee]"
           >
-            P
+            {((profile?.display_name || authUser?.fullName)?.[0] ?? "P").toUpperCase()}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-[var(--fg)]">Sample Workspace</p>
+            <p className="truncate text-xs font-semibold text-[var(--fg)]">
+              {signingOut
+                ? "Signing out…"
+                : authUser
+                  ? (profile?.display_name ??
+                    (backendMe?.persistence_backed === false
+                      ? authUser.fullName
+                      : "Loading profile…"))
+                  : "Sample Workspace"}
+            </p>
             <p className="truncate font-mono text-[9.5px] text-[var(--fg-muted)]">
-              Demo fixtures · Auth pending
+              {signingOut
+                ? "Closing session"
+                : authUser
+                  ? authUser.email ||
+                    (backendMe?.provider === "google" ? "Google OAuth" : "Signed in")
+                  : "Demo fixtures · Auth pending"}
             </p>
           </div>
         </Link>
+        {authUser ? (
+          <button
+            type="button"
+            disabled={signingOut}
+            onClick={async () => {
+              setSigningOut(true);
+              await signOut();
+              router.push("/login");
+              router.refresh();
+            }}
+            className="flex min-h-8 w-full items-center justify-center gap-2 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-panel-bg)] px-3 text-[11px] font-medium text-[var(--fg-secondary)] transition-colors hover:bg-[var(--ws-panel-subtle)] hover:text-[var(--fg)] disabled:opacity-60"
+          >
+            <LogOut className="size-3.5" aria-hidden="true" />
+            <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+          </button>
+        ) : null}
       </div>
     </div>
   );
 
   return (
     <div className="precision-workspace-shell relative flex min-h-dvh w-full overflow-x-clip">
+      <WorkspaceLiveSync />
       <WorkspaceAmbientBackdrop />
 
       {/* Desktop Left Sidebar */}
@@ -407,30 +473,66 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           data-testid="workspace-main"
           className="@container/ws flex-1 px-4 py-6 sm:px-6 lg:px-7"
         >
+          {syncError ? (
+            <div
+              role="alert"
+              className="mx-auto mb-4 flex max-w-[1160px] flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--status-missing-border)] bg-[var(--status-missing-bg)] px-4 py-2.5 text-xs text-[var(--status-missing-fg)]"
+            >
+              <span>{syncError}</span>
+              <button
+                type="button"
+                onClick={() => setSyncStatus(false, null)}
+                className="underline underline-offset-2"
+              >
+                Dismiss
+              </button>
+            </div>
+          ) : syncLoading ? (
+            <p
+              role="status"
+              className="mx-auto mb-3 max-w-[1160px] font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--fg-muted)]"
+            >
+              Syncing workspace with PostgreSQL…
+            </p>
+          ) : null}
           {children}
         </main>
       </div>
 
-      {/* Desktop Right Persistent Priya Panel (xl+) — smooth 220ms width transition */}
+      {/* Desktop Right Persistent Priya Panel (xl+) — spacious 420px default, expandable to 680px */}
       <div
         data-testid="priya-desktop-rail"
         aria-hidden={!priyaOpen}
         inert={!priyaOpen}
         className={cn(
           "sticky top-0 z-20 hidden h-dvh shrink-0 overflow-hidden transition-[width,opacity] duration-[220ms] ease-out motion-reduce:transition-none xl:block",
-          priyaOpen ? "w-[368px] opacity-100" : "w-0 opacity-0",
+          priyaOpen
+            ? priyaExpanded
+              ? "w-[min(680px,52vw)] opacity-100"
+              : "w-[420px] opacity-100"
+            : "w-0 opacity-0",
         )}
       >
-        <div className="h-full w-[368px]">
+        <div
+          className={cn(
+            "h-full transition-[width] duration-[220ms] motion-reduce:transition-none",
+            priyaExpanded ? "w-[min(680px,52vw)]" : "w-[420px]",
+          )}
+        >
           <PriyaPanel
             activeProject={activeProject}
             pathname={pathname}
-            onClose={() => setPriyaOpen(false)}
+            expanded={priyaExpanded}
+            onToggleExpand={() => setPriyaExpanded((e) => !e)}
+            onClose={() => {
+              setPriyaExpanded(false);
+              setPriyaOpen(false);
+            }}
           />
         </div>
       </div>
 
-      {/* Tablet/Mobile Slide-Over Priya Drawer (never blocks mobile on initial load) */}
+      {/* Tablet/Mobile Full-Height Adaptive Priya Drawer */}
       {mobilePriyaOpen ? (
         <div
           role="dialog"
@@ -444,7 +546,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             onClick={() => setMobilePriyaOpen(false)}
             className="fixed inset-0 bg-black/55"
           />
-          <div className="relative z-10 h-full w-full max-w-[380px]">
+          <div className="relative z-10 h-dvh w-full max-w-[460px]">
             <PriyaPanel
               activeProject={activeProject}
               pathname={pathname}

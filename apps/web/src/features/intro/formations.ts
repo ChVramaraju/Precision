@@ -152,7 +152,9 @@ function sampleMountainTerrain(x: number, z: number): { y: number; ridge: number
   const fgWave =
     z > 0.6
       ? Math.pow(Math.min(1.0, (z - 0.6) / 3.8), 1.2) *
-        (0.55 + Math.pow(Math.min(1.2, Math.abs(x) / 5.4), 1.4) * 1.05 - Math.exp(-(x * x) / 10) * 0.65)
+        (0.55 +
+          Math.pow(Math.min(1.2, Math.abs(x) / 5.4), 1.4) * 1.05 -
+          Math.exp(-(x * x) / 10) * 0.65)
       : 0;
   const h = -3.48 + base * 2.28 + detail + flankRise + farPeakBoost + fgWave;
   const ridge = Math.max(0, Math.min(1, (base - 0.1) * 1.45 + (fgWave > 0.4 ? 0.14 : 0)));
@@ -249,7 +251,12 @@ function sampleDocument(
     // Wireframe landscape card: top bar + two inner blocks
     if (rand() < 0.35) {
       return {
-        pos: sampleSegment(rand, [-hw + 0.16, hh - 0.28, 0.02], [hw - 0.16, hh - 0.28, 0.02], 0.012),
+        pos: sampleSegment(
+          rand,
+          [-hw + 0.16, hh - 0.28, 0.02],
+          [hw - 0.16, hh - 0.28, 0.02],
+          0.012,
+        ),
         color: CHAMPAGNE_GOLD,
       };
     }
@@ -341,20 +348,90 @@ const ARCHIVE_FOLIOS: readonly {
   checks: number;
   detail: "folio" | "shard" | "wire";
 }[] = [
-  { pos: [-7.2, 2.05, -2.3], rot: [0.1, 0.44, -0.18], w: 1.85, h: 2.35, checks: 3, detail: "folio" },
-  { pos: [-5.35, -1.55, -0.45], rot: [-0.14, 0.34, 0.16], w: 1.55, h: 1.95, checks: 2, detail: "folio" },
+  {
+    pos: [-7.2, 2.05, -2.3],
+    rot: [0.1, 0.44, -0.18],
+    w: 1.85,
+    h: 2.35,
+    checks: 3,
+    detail: "folio",
+  },
+  {
+    pos: [-5.35, -1.55, -0.45],
+    rot: [-0.14, 0.34, 0.16],
+    w: 1.55,
+    h: 1.95,
+    checks: 2,
+    detail: "folio",
+  },
   { pos: [-4.2, 2.7, -4.4], rot: [0.18, 0.25, 0.08], w: 1.3, h: 1.7, checks: 0, detail: "shard" },
-  { pos: [-3.4, -2.65, -1.5], rot: [0.06, 0.48, -0.12], w: 2.05, h: 1.25, checks: 0, detail: "wire" },
+  {
+    pos: [-3.4, -2.65, -1.5],
+    rot: [0.06, 0.48, -0.12],
+    w: 2.05,
+    h: 1.25,
+    checks: 0,
+    detail: "wire",
+  },
   { pos: [-8.6, -0.4, -5.2], rot: [-0.08, 0.55, 0.2], w: 1.6, h: 2.0, checks: 0, detail: "shard" },
-  { pos: [0.85, 2.9, -3.4], rot: [0.16, -0.22, 0.12], w: 1.45, h: 1.85, checks: 2, detail: "folio" },
-  { pos: [1.85, -2.25, -2.1], rot: [-0.1, -0.32, -0.16], w: 2.0, h: 1.25, checks: 0, detail: "wire" },
+  {
+    pos: [0.85, 2.9, -3.4],
+    rot: [0.16, -0.22, 0.12],
+    w: 1.45,
+    h: 1.85,
+    checks: 2,
+    detail: "folio",
+  },
+  {
+    pos: [1.85, -2.25, -2.1],
+    rot: [-0.1, -0.32, -0.16],
+    w: 2.0,
+    h: 1.25,
+    checks: 0,
+    detail: "wire",
+  },
   { pos: [6.0, 2.6, -5.4], rot: [0.12, -0.44, 0.09], w: 1.65, h: 2.1, checks: 0, detail: "shard" },
-  { pos: [7.15, -1.35, -2.7], rot: [-0.08, -0.48, -0.2], w: 1.4, h: 1.85, checks: 2, detail: "folio" },
-  { pos: [8.8, 0.95, -6.8], rot: [0.06, -0.52, 0.12], w: 1.75, h: 2.25, checks: 0, detail: "shard" },
-  { pos: [-1.4, -3.05, -3.8], rot: [0.22, 0.15, -0.06], w: 1.9, h: 1.15, checks: 0, detail: "wire" },
+  {
+    pos: [7.15, -1.35, -2.7],
+    rot: [-0.08, -0.48, -0.2],
+    w: 1.4,
+    h: 1.85,
+    checks: 2,
+    detail: "folio",
+  },
+  {
+    pos: [8.8, 0.95, -6.8],
+    rot: [0.06, -0.52, 0.12],
+    w: 1.75,
+    h: 2.25,
+    checks: 0,
+    detail: "shard",
+  },
+  {
+    pos: [-1.4, -3.05, -3.8],
+    rot: [0.22, 0.15, -0.06],
+    w: 1.9,
+    h: 1.15,
+    checks: 0,
+    detail: "wire",
+  },
   { pos: [0.35, 3.6, -6.6], rot: [0.2, -0.12, 0.18], w: 1.5, h: 1.9, checks: 0, detail: "shard" },
-  { pos: [-5.85, 0.4, -6.2], rot: [-0.05, 0.36, -0.24], w: 1.9, h: 2.4, checks: 0, detail: "shard" },
-  { pos: [4.65, -3.05, -5.3], rot: [0.14, -0.28, 0.11], w: 1.65, h: 1.2, checks: 0, detail: "shard" },
+  {
+    pos: [-5.85, 0.4, -6.2],
+    rot: [-0.05, 0.36, -0.24],
+    w: 1.9,
+    h: 2.4,
+    checks: 0,
+    detail: "shard",
+  },
+  {
+    pos: [4.65, -3.05, -5.3],
+    rot: [0.14, -0.28, 0.11],
+    w: 1.65,
+    h: 1.2,
+    checks: 0,
+    detail: "shard",
+  },
 ];
 
 export function buildParticleFormations(count: number): ParticleFormations {
@@ -466,7 +543,9 @@ export function buildParticleFormations(count: number): ParticleFormations {
       const isContourRibbon = rand() < 0.46;
       const tx = (rand() - 0.5) * 28;
       const tz = isContourRibbon
-        ? -11.2 + (Math.floor(rand() * terrainStrips) / (terrainStrips - 1)) * 16.4 + (rand() - 0.5) * 0.07
+        ? -11.2 +
+          (Math.floor(rand() * terrainStrips) / (terrainStrips - 1)) * 16.4 +
+          (rand() - 0.5) * 0.07
         : -11.4 + Math.pow(rand(), 0.76) * 16.6;
       const { y, ridge } = sampleMountainTerrain(tx, tz);
       const thickness = isContourRibbon ? 0.03 : (1 - ridge * 0.65) * 0.1;
@@ -522,7 +601,7 @@ export function buildParticleFormations(count: number): ParticleFormations {
         folio.detail,
       );
       const p = rotatePoint(doc.pos, folio.rot[0], folio.rot[1], folio.rot[2]);
-      const depthGain = Math.max(0.4, Math.min(1.16, 1.08 - (-folio.pos[2]) / 9.2));
+      const depthGain = Math.max(0.4, Math.min(1.16, 1.08 - -folio.pos[2] / 9.2));
       setVec(pos1, i, p[0] + folio.pos[0], p[1] + folio.pos[1], p[2] + folio.pos[2]);
       setVec(
         col1,
@@ -580,12 +659,7 @@ export function buildParticleFormations(count: number): ParticleFormations {
             // Crisp diagonal bevel highlights linking crown -> belt -> base
             const isUpper = rand() < 0.58;
             const bIdx = rand() < 0.5 ? k : nextK;
-            p = sampleSegment(
-              rand,
-              isUpper ? hexCrown[k]! : hexBase[k]!,
-              hexBelt[bIdx]!,
-              0.01,
-            );
+            p = sampleSegment(rand, isUpper ? hexCrown[k]! : hexBase[k]!, hexBelt[bIdx]!, 0.01);
             c = isUpper
               ? mixRgb(WARM_IVORY, CHAMPAGNE_GOLD, rand() * 0.45)
               : mixRgb(ELECTRIC_MAGENTA, MOLTEN_AMBER, rand() * 0.38);
@@ -1098,14 +1172,26 @@ export function buildFilamentCurves(): readonly FilamentCurveData[] {
   curves.push(
     sampleCurve(
       (t) =>
-        cubicBezier([-7.2, 2.05, -2.3], [-4.5, 1.25, -0.2], [-2.7, 0.65, 0.45], [-1.55, 0.14, 0.88], t),
+        cubicBezier(
+          [-7.2, 2.05, -2.3],
+          [-4.5, 1.25, -0.2],
+          [-2.7, 0.65, 0.45],
+          [-1.55, 0.14, 0.88],
+          t,
+        ),
       80,
       CHAMPAGNE_GOLD,
       "threads1",
     ),
     sampleCurve(
       (t) =>
-        cubicBezier([7.15, -1.35, -2.7], [3.5, -0.35, -0.6], [0.8, -0.3, 0.35], [-1.55, 0.02, 0.88], t),
+        cubicBezier(
+          [7.15, -1.35, -2.7],
+          [3.5, -0.35, -0.6],
+          [0.8, -0.3, 0.35],
+          [-1.55, 0.02, 0.88],
+          t,
+        ),
       80,
       ELECTRIC_MAGENTA,
       "threads1",

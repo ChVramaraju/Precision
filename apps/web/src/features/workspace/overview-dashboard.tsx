@@ -43,6 +43,7 @@ function lifecycleTone(status: ProjectLifecycleStatus): string {
 }
 
 export function OverviewDashboard() {
+  const dataMode = useWorkspaceStore((s) => s.dataMode);
   const projects = useWorkspaceStore((s) => s.projects);
   const activeProjectId = useWorkspaceStore((s) => s.activeProjectId);
   const activities = useWorkspaceStore((s) => s.activities);
@@ -51,6 +52,7 @@ export function OverviewDashboard() {
   const activeProjects = projects.filter((p) => p.status !== "ARCHIVED");
   const primary = activeProjects.find((p) => p.id === activeProjectId) ?? activeProjects[0];
   const base = primary ? `/workspace/projects/${primary.id}` : "/workspace/projects/new";
+  const projHref = (suffix: string) => (primary ? `${base}/${suffix}` : "/workspace/projects/new");
 
   const kpiCards = [
     {
@@ -85,12 +87,12 @@ export function OverviewDashboard() {
 
   const workflowStages = [
     { label: "Request", href: "/workspace/projects/new", icon: FileText },
-    { label: "Understand", href: `${base}/requirements`, icon: Search },
-    { label: "Clarify", href: `${base}/clarifications`, icon: MessageSquare },
-    { label: "Design", href: `${base}/architecture`, icon: Layers },
-    { label: "Decide", href: `${base}/decisions`, icon: Scale },
-    { label: "Blueprint", href: `${base}/blueprint`, icon: BookOpen },
-    { label: "Brief", href: `${base}/brief`, icon: FileText },
+    { label: "Understand", href: projHref("requirements"), icon: Search },
+    { label: "Clarify", href: projHref("clarifications"), icon: MessageSquare },
+    { label: "Design", href: projHref("architecture"), icon: Layers },
+    { label: "Decide", href: projHref("decisions"), icon: Scale },
+    { label: "Blueprint", href: projHref("blueprint"), icon: BookOpen },
+    { label: "Brief", href: projHref("brief"), icon: FileText },
   ];
 
   const continueSteps = primary
@@ -143,7 +145,9 @@ export function OverviewDashboard() {
           <p className="mt-1 text-sm text-[var(--fg-secondary)]">
             Let&apos;s turn your next project idea into something precise.
             <span className="ms-2 rounded-full border border-[var(--ws-border)] bg-[var(--ws-panel-subtle)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-              Sample fixtures · Demo session
+              {dataMode === "live"
+                ? "Live PostgreSQL · precision_app"
+                : "Sample fixtures · Demo session"}
             </span>
           </p>
         </div>
@@ -307,10 +311,10 @@ export function OverviewDashboard() {
             {[
               { label: "Analyze a New Request", href: "/workspace/projects/new", icon: Sparkles },
               { label: "View My Projects", href: "/workspace/projects", icon: FolderKanban },
-              { label: "Generate a Brief", href: `${base}/brief`, icon: FileText },
+              { label: "Generate a Brief", href: projHref("brief"), icon: FileText },
               {
                 label: "Review Pending Items",
-                href: `${base}/clarifications`,
+                href: projHref("clarifications"),
                 icon: MessageSquare,
               },
             ].map(({ label, href, icon: Icon }) => (

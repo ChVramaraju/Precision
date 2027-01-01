@@ -1,11 +1,29 @@
+import fs from "node:fs";
+import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+
+function isSupabaseConfiguredForE2E(): boolean {
+  if (
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()
+  ) {
+    return true;
+  }
+  const envLocalPath = path.resolve(process.cwd(), ".env.local");
+  if (!fs.existsSync(envLocalPath)) return false;
+  const raw = fs.readFileSync(envLocalPath, "utf8");
+  const hasUrl = /^\s*NEXT_PUBLIC_SUPABASE_URL\s*=\s*\S+/m.test(raw);
+  const hasKey = /^\s*NEXT_PUBLIC_SUPABASE_ANON_KEY\s*=\s*\S+/m.test(raw);
+  return hasUrl && hasKey;
+}
 
 test.describe("Precision authentication routes", () => {
   test("login, signup, recovery, reset, verify-email, redirects, and axe audits", async ({
     page,
   }) => {
     test.setTimeout(90_000);
+    const supabaseConfigured = isSupabaseConfiguredForE2E();
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
 
@@ -15,6 +33,10 @@ test.describe("Precision authentication routes", () => {
     page.on("pageerror", (error) => {
       pageErrors.push(error.message);
     });
+
+    // Unauthenticated /workspace fails closed and redirects to /login?returnTo=%2Fworkspace
+    await page.goto("/workspace");
+    await expect(page).toHaveURL(/\/login\?.*returnTo=%2Fworkspace/);
 
     // Legacy /get-started redirects cleanly to /login
     await page.goto("/get-started");
@@ -39,9 +61,14 @@ test.describe("Precision authentication routes", () => {
       page.getByText(/Enter an email address in the format you@example.com/i),
     ).toBeVisible();
 
-    // Honest Google OAuth pending state (zero fake login)
-    await page.getByRole("button", { name: /Continue with Google/i }).click();
-    await expect(page.getByText(/Google OAuth awaiting configuration/i)).toBeVisible();
+    if (supabaseConfigured) {
+      // Configured mode: never show the pending-configuration banner
+      await expect(page.getByText(/Google OAuth awaiting configuration/i)).toHaveCount(0);
+    } else {
+      // Unconfigured mode: honest Google OAuth pending state (zero fake login)
+      await page.getByRole("button", { name: /Continue with Google/i }).click();
+      await expect(page.getByText(/Google OAuth awaiting configuration/i)).toBeVisible();
+    }
 
     // Axe WCAG 2.0/2.1 AA audit in Light & Dark modes on /login
     const axeLoginLight = await new AxeBuilder({ page })
@@ -55,7 +82,7 @@ test.describe("Precision authentication routes", () => {
       .analyze();
     expect(axeLoginDark.violations).toEqual([]);
 
-    // Navigate to /signup and verify strength meter + confirm mismatch + axe
+    // Navigate to /signup and verify strength meter + axe
     await page.getByRole("link", { name: "Create Account" }).click();
     await expect(page).toHaveURL(/\/signup/);
     await expect(
@@ -69,14 +96,16 @@ test.describe("Precision authentication routes", () => {
       .analyze();
     expect(axeSignupDark.violations).toEqual([]);
 
-    // Navigate to /forgot-password
+    // Navigate to /forgot-password (avoid triggering external email in configured mode)
     await page.goto("/forgot-password");
     await expect(
       page.getByRole("heading", { level: 1, name: /Forgot Your Password/i }),
     ).toBeVisible();
-    await page.getByLabel(/Registered email address/i).fill("alex@example.com");
-    await page.getByRole("button", { name: /Send Reset Link/i }).click();
-    await expect(page.getByText(/Recovery email service pending/i)).toBeVisible();
+    if (!supabaseConfigured) {
+      await page.getByLabel(/Registered email address/i).fill("alex@example.com");
+      await page.getByRole("button", { name: /Send Reset Link/i }).click();
+      await expect(page.getByText(/Recovery email service pending/i)).toBeVisible();
+    }
 
     // Navigate to /reset-password without token -> blocked honestly
     await page.goto("/reset-password");
@@ -86,14 +115,18 @@ test.describe("Precision authentication routes", () => {
     await expect(page.getByText(/Reset token required/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /Reset Password/i })).toBeDisabled();
 
-    // Navigate to /verify-email with email param -> masked display & resend cooldown
+    // Navigate to /verify-email with email param -> masked display & resend button present
     await page.goto("/verify-email?email=sanjeeth@precision.app");
     await expect(page.getByText("sa•••h@precision.app")).toBeVisible();
-    await page.getByRole("button", { name: /Resend Verification Email/i }).click();
-    await expect(page.getByText(/Verification delivery pending/i)).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: /Resend Verification Email \(/i }),
-    ).toBeDisabled();
+    if (!supabaseConfigured) {
+      await page.getByRole("button", { name: /Resend Verification Email/i }).click();
+      await expect(page.getByText(/Verification delivery pending/i)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /Resend Verification Email \(/i }),
+      ).toBeDisabled();
+    } else {
+      await expect(page.getByRole("button", { name: /Resend Verification Email/i })).toBeVisible();
+    }
 
     // Zero horizontal overflow across auth pages
     const hasOverflow = await page.evaluate(

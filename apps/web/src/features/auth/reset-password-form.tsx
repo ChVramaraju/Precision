@@ -6,14 +6,17 @@ import { useSearchParams } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, Loader2, Lock, ShieldCheck } from "lucide-react";
+import { useAuth } from "./auth-provider";
 import { resetPasswordSchema, type ResetPasswordInput } from "./auth-schemas";
-import { confirmPasswordReset, getSafeAuthErrorMessage } from "./auth-service";
+import { getSafeAuthErrorMessage, updateRecoveredPassword } from "./auth-service";
 import { AuthField, AuthStatusBanner, PasswordStrengthMeter } from "./auth-primitives";
 
 export function ResetPasswordForm() {
   const searchParams = useSearchParams();
+  const { user, loading } = useAuth();
   const token = searchParams.get("token")?.trim() ?? "";
   const linkStatus = searchParams.get("status");
+  const hasRecoveryContext = Boolean(user) || Boolean(token);
 
   const [completed, setCompleted] = useState(false);
   const [banner, setBanner] = useState<{
@@ -42,7 +45,7 @@ export function ResetPasswordForm() {
         detail: getSafeAuthErrorMessage("TOKEN_INVALID"),
       };
     }
-    if (!token) {
+    if (!token && !user) {
       return {
         tone: "warning",
         title: "Reset token required",
@@ -54,7 +57,11 @@ export function ResetPasswordForm() {
   });
 
   const isTokenBlocked =
-    !token || linkStatus === "expired" || linkStatus === "used" || linkStatus === "invalid";
+    loading ||
+    !hasRecoveryContext ||
+    linkStatus === "expired" ||
+    linkStatus === "used" ||
+    linkStatus === "invalid";
 
   const {
     register,
@@ -72,7 +79,7 @@ export function ResetPasswordForm() {
 
   const onSubmit = async (values: ResetPasswordInput) => {
     setBanner(null);
-    const result = await confirmPasswordReset(token, values);
+    const result = await updateRecoveredPassword(values);
 
     if (result.ok) {
       setCompleted(true);

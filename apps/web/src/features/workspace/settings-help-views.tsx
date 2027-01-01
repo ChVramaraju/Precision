@@ -1,13 +1,69 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { HelpCircle, ShieldCheck, Users } from "lucide-react";
+import { HelpCircle, ShieldCheck } from "lucide-react";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { AUTH_BACKEND_ENDPOINTS } from "@/features/auth/auth-config";
+import { useAuth } from "@/features/auth/auth-provider";
+import { fetchBackendAuth, type BackendProfileResponse } from "@/features/auth/auth-service";
+import { precisionApi } from "@/lib/api/precision-api";
+import { IntegrationsStatusPanel } from "./integrations-status-panel";
+import { WorkspaceInvitationsPanel } from "./workspace-invitations-panel";
+import { useWorkspaceStore } from "./workspace-store";
 
 export function SettingsView() {
-  const [locale, setLocale] = useState("en");
-  const [notice, setNotice] = useState<string | null>(null);
+  const { user, backendMe, profile, setProfile } = useAuth();
+  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+  const [displayNameDraft, setDisplayNameDraft] = useState<string | null>(null);
+  const [localeDraft, setLocaleDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "status" | "error"; text: string } | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [confirmPhrase, setConfirmPhrase] = useState("");
+  const [privacyBusy, setPrivacyBusy] = useState(false);
+  const [privacyRequests, setPrivacyRequests] = useState<
+    Array<{ id: string; request_type: string; status: string; requested_at: string }>
+  >([]);
+
+  const profileBacked = Boolean(user && backendMe?.persistence_backed && profile);
+  const displayName =
+    displayNameDraft ?? profile?.display_name ?? user?.fullName ?? "Sample Workspace Reviewer";
+  const locale = localeDraft ?? profile?.preferences.locale ?? "en";
+
+  useEffect(() => {
+    if (!profileBacked) return;
+    let active = true;
+    void precisionApi
+      .listPrivacyRequests()
+      .then((rows) => {
+        if (active) setPrivacyRequests(rows);
+      })
+      .catch(() => {
+        // Non-blocking audit history read.
+      });
+    return () => {
+      active = false;
+    };
+  }, [profileBacked]);
+
+  const handleSaveProfile = async () => {
+    setSaving(true);
+    setNotice(null);
+    const res = await fetchBackendAuth<BackendProfileResponse>(AUTH_BACKEND_ENDPOINTS.profile, {
+      method: "PATCH",
+      bodyJson: { display_name: displayName.trim(), locale },
+    });
+    setSaving(false);
+    if (res.ok && res.data) {
+      setProfile(res.data);
+      setDisplayNameDraft(res.data.display_name);
+      setLocaleDraft(res.data.preferences.locale);
+      setNotice({ tone: "status", text: "Profile updated and saved via FastAPI." });
+    } else {
+      setNotice({ tone: "error", text: res.message });
+    }
+  };
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -23,10 +79,14 @@ export function SettingsView() {
 
       {notice ? (
         <p
-          role="status"
-          className="rounded-xl border border-[var(--status-proposed-border)] bg-[var(--status-proposed-bg)] px-4 py-2.5 text-xs text-[var(--status-proposed-fg)]"
+          role={notice.tone === "error" ? "alert" : "status"}
+          className={
+            notice.tone === "error"
+              ? "rounded-xl border border-[var(--status-missing-border)] bg-[var(--status-missing-bg)] px-4 py-2.5 text-xs text-[var(--status-missing-fg)]"
+              : "rounded-xl border border-[var(--status-confirmed-border)] bg-[var(--status-confirmed-bg)] px-4 py-2.5 text-xs text-[var(--status-confirmed-fg)]"
+          }
         >
-          {notice}
+          {notice.text}
         </p>
       ) : null}
 
@@ -40,9 +100,10 @@ export function SettingsView() {
             <input
               id="set-name"
               type="text"
-              disabled
-              defaultValue="Sample Workspace Reviewer"
-              className="mt-1 min-h-10 w-full rounded-lg border border-[var(--ws-border)] bg-[var(--ws-panel-subtle)] px-3 text-[var(--fg-muted)]"
+              disabled={!user || !profileBacked}
+              value={displayName}
+              onChange={(e) => setDisplayNameDraft(e.target.value)}
+              className="mt-1 min-h-10 w-full rounded-lg border border-[var(--ws-border)] bg-[var(--ws-panel-subtle)] px-3 text-[var(--fg)] disabled:text-[var(--fg-muted)]"
             />
           </div>
           <div>
@@ -53,11 +114,27 @@ export function SettingsView() {
               id="set-email"
               type="email"
               disabled
-              defaultValue="Unauthenticated demo session"
+              value={user?.email ?? "Unauthenticated demo session"}
               className="mt-1 min-h-10 w-full rounded-lg border border-[var(--ws-border)] bg-[var(--ws-panel-subtle)] px-3 text-[var(--fg-muted)]"
             />
           </div>
         </div>
+        {user ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <p className="font-mono text-[10px] text-[var(--fg-muted)]">
+              Provider: {user.provider} · Verified: {user.emailVerified ? "yes" : "no"} ·
+              Workspaces: {backendMe?.workspaces.length ?? 0}
+            </p>
+            <button
+              type="button"
+              disabled={!profileBacked || saving || !displayName.trim()}
+              onClick={handleSaveProfile}
+              className="ws-primary-cta inline-flex min-h-9 items-center rounded-full px-4 font-semibold disabled:opacity-60"
+            >
+              {saving ? "Saving…" : "Save profile"}
+            </button>
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ws-border)] pt-3 text-xs">
           <div>
             <p className="font-medium text-[var(--fg)]">Appearance</p>
@@ -79,7 +156,7 @@ export function SettingsView() {
           <select
             id="set-locale"
             value={locale}
-            onChange={(e) => setLocale(e.target.value)}
+            onChange={(e) => setLocaleDraft(e.target.value)}
             className="min-h-9 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-panel-subtle)] px-3 text-xs"
           >
             <option value="en">English (v1)</option>
@@ -95,47 +172,191 @@ export function SettingsView() {
           </h2>
         </div>
         <p className="text-xs leading-relaxed text-[var(--fg-secondary)]">
-          No consent records are invented in this demo session. Once backend storage connects, this
-          panel will surface recorded consent history, export requests, and verified deletion flows.
+          {profileBacked
+            ? "Data export and account deletion requests are audited in PostgreSQL. Immutable source requests, blueprint snapshots, and audit trails are preserved per retention policy."
+            : "No consent records are invented in this demo session. Sign in to a PostgreSQL-backed session to generate audited exports or deletion requests."}
         </p>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() =>
-              setNotice(
-                "Backend data export API is not configured yet. Use per-project Export Center for immediate Markdown/JSON downloads.",
-              )
-            }
-            className="min-h-9 rounded-full border border-[var(--ws-border-strong)] px-4 text-xs font-medium text-[var(--fg)]"
+            disabled={privacyBusy}
+            onClick={async () => {
+              if (!profileBacked) {
+                setNotice({
+                  tone: "error",
+                  text: "Sign in to a PostgreSQL-backed session to generate a personal data export.",
+                });
+                return;
+              }
+              setPrivacyBusy(true);
+              try {
+                const res = await precisionApi.requestPrivacyExport();
+                const blob = new Blob([JSON.stringify(res.export_data, null, 2)], {
+                  type: "application/json;charset=utf-8",
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "precision-personal-data-export.json";
+                a.click();
+                URL.revokeObjectURL(url);
+                setPrivacyRequests((prev) => [
+                  {
+                    id: res.request.id,
+                    request_type: "EXPORT",
+                    status: res.request.status,
+                    requested_at: new Date().toISOString(),
+                  },
+                  ...prev,
+                ]);
+                setNotice({
+                  tone: "status",
+                  text: `Personal data export recorded (SHA-256 ${(res.request.export_payload_sha256 ?? "").slice(0, 12)}…) and downloaded.`,
+                });
+              } catch (err) {
+                setNotice({
+                  tone: "error",
+                  text: err instanceof Error ? err.message : "Privacy export failed.",
+                });
+              } finally {
+                setPrivacyBusy(false);
+              }
+            }}
+            className="min-h-9 rounded-full border border-[var(--ws-border-strong)] px-4 text-xs font-medium text-[var(--fg)] disabled:opacity-50"
           >
             Request account data export
           </button>
           <button
             type="button"
-            onClick={() =>
-              setNotice(
-                "Account deletion requires live authentication and server verification — no account was deleted.",
-              )
-            }
+            onClick={() => {
+              setConfirmPhrase("");
+              setDeleteModalOpen(true);
+            }}
             className="min-h-9 rounded-full border border-[var(--status-missing-border)]/50 px-4 text-xs font-medium text-[var(--status-missing-fg)]"
           >
             Request account deletion
           </button>
         </div>
+        {deleteModalOpen ? (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm account deletion request"
+            className="space-y-3 rounded-xl border border-[var(--status-missing-border)] bg-[var(--status-missing-bg)] p-4 text-xs"
+          >
+            <p className="font-semibold text-[var(--status-missing-fg)]">
+              Type DELETE MY ACCOUNT to record an audited deletion request
+            </p>
+            <p className="text-[var(--fg-secondary)]">
+              Immutable source requests, blueprint snapshots, and audit trails are preserved per
+              retention policy — no records are destructively erased automatically.
+            </p>
+            <input
+              type="text"
+              aria-label="Confirmation phrase"
+              value={confirmPhrase}
+              onChange={(e) => setConfirmPhrase(e.target.value)}
+              placeholder="DELETE MY ACCOUNT"
+              className="min-h-9 w-full rounded-lg border border-[var(--status-missing-border)] bg-[var(--ws-panel-bg)] px-3 font-mono text-xs text-[var(--fg)]"
+            />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={
+                  privacyBusy || !profileBacked || confirmPhrase.trim() !== "DELETE MY ACCOUNT"
+                }
+                onClick={async () => {
+                  setPrivacyBusy(true);
+                  try {
+                    const req = await precisionApi.requestAccountDeletion(confirmPhrase.trim());
+                    setPrivacyRequests((prev) => [
+                      {
+                        id: req.id,
+                        request_type: "ACCOUNT_DELETION",
+                        status: req.status,
+                        requested_at: new Date().toISOString(),
+                      },
+                      ...prev,
+                    ]);
+                    setNotice({
+                      tone: "status",
+                      text: `Deletion request recorded with status: ${req.status}.`,
+                    });
+                    setDeleteModalOpen(false);
+                  } catch (err) {
+                    setNotice({
+                      tone: "error",
+                      text: err instanceof Error ? err.message : "Deletion request failed.",
+                    });
+                  } finally {
+                    setPrivacyBusy(false);
+                  }
+                }}
+                className="min-h-8 rounded-full border border-[var(--status-missing-border)] bg-[var(--ws-panel-bg)] px-4 text-xs font-semibold text-[var(--status-missing-fg)] disabled:opacity-50"
+              >
+                Submit Deletion Request
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeleteModalOpen(false)}
+                className="min-h-8 rounded-full border border-[var(--ws-border-strong)] px-3 text-xs text-[var(--fg)]"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : null}
+        {profileBacked && privacyRequests.length > 0 ? (
+          <div className="space-y-1.5 border-t border-[var(--ws-border)] pt-3 text-[11px]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--fg-muted)]">
+              Recorded Privacy Requests
+            </p>
+            <ul className="space-y-1">
+              {privacyRequests.slice(0, 5).map((pr) => (
+                <li
+                  key={pr.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-panel-subtle)] px-3 py-1.5 font-mono text-[10px]"
+                >
+                  <span>
+                    {pr.request_type} · {pr.status} · {pr.requested_at.slice(0, 10)}
+                  </span>
+                  {pr.request_type === "ACCOUNT_DELETION" && pr.status === "PENDING" ? (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const cancelled = await precisionApi.cancelAccountDeletion(pr.id);
+                          setPrivacyRequests((prev) =>
+                            prev.map((row) =>
+                              row.id === pr.id ? { ...row, status: cancelled.status } : row,
+                            ),
+                          );
+                          setNotice({ tone: "status", text: "Deletion request cancelled." });
+                        } catch (err) {
+                          setNotice({
+                            tone: "error",
+                            text: err instanceof Error ? err.message : "Could not cancel request.",
+                          });
+                        }
+                      }}
+                      className="underline text-[var(--accent)]"
+                    >
+                      Cancel
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
-      <section className="ws-card space-y-2 rounded-2xl border-dashed p-5">
-        <div className="flex items-center gap-2">
-          <Users className="size-4 text-[var(--accent)]" aria-hidden="true" />
-          <h2 className="font-display text-xl font-medium text-[var(--fg)]">
-            Collaboration &amp; Sharing (Planned)
-          </h2>
-        </div>
-        <p className="text-xs leading-relaxed text-[var(--fg-secondary)]">
-          Team invitations, comments, client review approvals, and shared brief links are kept
-          outside the initial MVP. No fake invitations or real-time threads are displayed.
-        </p>
-      </section>
+      <IntegrationsStatusPanel enabled={profileBacked} />
+
+      <WorkspaceInvitationsPanel
+        workspaceId={activeWorkspaceId || backendMe?.workspaces[0]?.workspace_id || ""}
+        enabled={profileBacked}
+      />
     </div>
   );
 }

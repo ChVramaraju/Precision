@@ -365,7 +365,7 @@ export function buildSampleProjectAnalysis(params: {
           {
             id: "act",
             type: "card",
-            props: { title: "Primary Workflow", body: params.description },
+            props: { title: "Primary Workflow", subtitle: params.description },
             children: [
               {
                 id: "cta",
@@ -410,5 +410,7 @@ export function buildSampleProjectAnalysis(params: {
         briefSnapshot: briefSections.map((s) => ({ ...s })),
       },
     ],
+    sourceRequestCount: 1,
+    exports: [],
   };
 }

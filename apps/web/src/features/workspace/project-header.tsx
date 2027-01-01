@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PROJECT_LIFECYCLE_LABELS, type WorkspaceProject } from "./workspace-types";
+import { useWorkspaceStore } from "./workspace-store";
 
 interface ProjectHeaderProps {
   project: WorkspaceProject;
@@ -87,6 +88,17 @@ export function ProjectHeader({ project, title, subtitle, actions }: ProjectHead
 }
 
 export function ProjectNotFoundState() {
+  const syncLoading = useWorkspaceStore((s) => s.syncLoading);
+  if (syncLoading) {
+    return (
+      <div
+        role="status"
+        className="ws-card mx-auto max-w-lg rounded-2xl p-8 text-center text-xs text-[var(--fg-secondary)]"
+      >
+        Loading project workspace…
+      </div>
+    );
+  }
   return (
     <div className="ws-card mx-auto max-w-lg rounded-2xl p-8 text-center">
       <h1 className="font-display text-2xl font-normal text-[var(--fg)]">Project not found</h1>

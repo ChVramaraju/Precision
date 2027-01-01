@@ -302,10 +302,7 @@ export function CinematicIntro({
     "inline-flex min-h-9 items-center gap-2 rounded-full border border-[#FFD27A]/35 bg-[#1B061D]/70 px-3.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#FFF3DC] backdrop-blur-md transition-colors hover:border-[#FFD27A]/75 hover:bg-[#360C38]/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFD27A]";
 
   return (
-    <div
-      ref={rootRef}
-      className="fixed inset-0 z-20 flex flex-col justify-between overflow-hidden"
-    >
+    <div ref={rootRef} className="fixed inset-0 z-20 flex flex-col justify-between overflow-hidden">
       {/* Top Playback Bar */}
       <header className="relative z-40 flex items-center justify-between gap-2 px-4 pt-3 sm:px-7 sm:pt-5 lg:pt-6">
         <div className="flex items-center gap-2">
@@ -347,11 +344,7 @@ export function CinematicIntro({
           >
             00:00 / 00:33
           </span>
-          <button
-            type="button"
-            onClick={onSkip}
-            className={cn(controlPill, "border-[#FFD27A]/55")}
-          >
+          <button type="button" onClick={onSkip} className={cn(controlPill, "border-[#FFD27A]/55")}>
             <span>Skip Intro</span>
             <SkipForward className="size-3.5 text-[#FFD27A]" aria-hidden="true" />
           </button>
@@ -404,10 +397,7 @@ export function CinematicIntro({
               Scattered requests,
               <span className="block cinematic-champagne-text">preserved intact.</span>
             </p>
-            <div
-              className="cinematic-hairline mx-auto mt-3 w-28 lg:mx-0"
-              aria-hidden="true"
-            />
+            <div className="cinematic-hairline mx-auto mt-3 w-28 lg:mx-0" aria-hidden="true" />
             <div
               ref={scene2DetailRef}
               className="mt-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#F4E6EE]/80"
@@ -480,9 +470,7 @@ export function CinematicIntro({
             <div className="min-h-[120px] flex-1 lg:h-48 lg:flex-none" aria-hidden="true" />
 
             {/* Right / Bottom 4 semantic taxonomy beacons with clear visual hierarchy */}
-            <ul
-              className="grid grid-cols-2 gap-2.5 rounded-2xl border border-[#FFD27A]/15 bg-[#160419]/65 p-2.5 backdrop-blur-md [@media(min-width:640px)_and_(max-height:520px)]:grid-cols-1 [@media(min-width:640px)_and_(max-height:520px)]:gap-1.5 [@media(min-width:640px)_and_(max-height:520px)]:border-0 [@media(min-width:640px)_and_(max-height:520px)]:bg-transparent [@media(min-width:640px)_and_(max-height:520px)]:p-0 [@media(min-width:640px)_and_(max-height:520px)]:backdrop-blur-none sm:gap-3.5 sm:p-3 lg:grid-cols-1 lg:gap-y-2.5 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
-            >
+            <ul className="grid grid-cols-2 gap-2.5 rounded-2xl border border-[#FFD27A]/15 bg-[#160419]/65 p-2.5 backdrop-blur-md [@media(min-width:640px)_and_(max-height:520px)]:grid-cols-1 [@media(min-width:640px)_and_(max-height:520px)]:gap-1.5 [@media(min-width:640px)_and_(max-height:520px)]:border-0 [@media(min-width:640px)_and_(max-height:520px)]:bg-transparent [@media(min-width:640px)_and_(max-height:520px)]:p-0 [@media(min-width:640px)_and_(max-height:520px)]:backdrop-blur-none sm:gap-3.5 sm:p-3 lg:grid-cols-1 lg:gap-y-2.5 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
               {CLASSIFICATION_ANNOTATIONS.map((item, idx) => {
                 const Icon = item.icon;
                 const isConfirmed = item.id === "CONFIRMED";
@@ -636,7 +624,10 @@ export function CinematicIntro({
             </div>
 
             {/* Right open stage dedicated completely to 3D fanned blueprint sheets & triad */}
-            <div className="hidden [@media(min-width:640px)_and_(max-height:520px)]:block lg:block" aria-hidden="true" />
+            <div
+              className="hidden [@media(min-width:640px)_and_(max-height:520px)]:block lg:block"
+              aria-hidden="true"
+            />
           </div>
         </div>
 

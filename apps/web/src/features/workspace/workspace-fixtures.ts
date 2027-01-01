@@ -44,7 +44,8 @@ const COLLEGE_VISUAL_PAGES: VisualPageSpecV1[] = [
           type: "alert",
           props: {
             title: "Proposed Layout — Not Confirmed Scope",
-            body: "Attendance threshold calculations and download formats remain open for client clarification.",
+            message:
+              "Attendance threshold calculations and download formats remain open for client clarification.",
           },
           target_node_id: "details-card",
         },
@@ -53,7 +54,8 @@ const COLLEGE_VISUAL_PAGES: VisualPageSpecV1[] = [
           type: "card",
           props: {
             title: "Course Attendance & Marks",
-            body: "Read-only student table scoped to the authenticated student's enrolled subjects.",
+            subtitle:
+              "Read-only student table scoped to the authenticated student's enrolled subjects.",
           },
           children: [
             {
@@ -94,7 +96,7 @@ const COLLEGE_VISUAL_PAGES: VisualPageSpecV1[] = [
           type: "card",
           props: {
             title: "Student Record Form",
-            body: "Editable field list requires approval before backend schema locking.",
+            subtitle: "Editable field list requires approval before backend schema locking.",
           },
           children: [
             {
@@ -483,6 +485,8 @@ const COLLEGE_PROJECT: WorkspaceProject = {
       briefSnapshot: COLLEGE_BRIEF.map((s) => ({ ...s })),
     },
   ],
+  sourceRequestCount: 1,
+  exports: [],
 };
 
 function makeCompactFixture(
@@ -588,7 +592,7 @@ function makeCompactFixture(
             {
               id: "c",
               type: "card",
-              props: { title: "Sample Status", body: "Ready for discovery." },
+              props: { title: "Sample Status", subtitle: "Ready for discovery." },
             },
           ],
         },
@@ -605,6 +609,8 @@ function makeCompactFixture(
         briefSnapshot: brief.map((s) => ({ ...s })),
       },
     ],
+    sourceRequestCount: 1,
+    exports: [],
   };
 }
 

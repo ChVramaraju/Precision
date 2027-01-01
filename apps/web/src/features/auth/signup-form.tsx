@@ -8,7 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, ArrowRight, Loader2, Lock, Mail, User } from "lucide-react";
 import { AUTH_REQUIRED_ENV_VARS, getAuthIntegrationStatus } from "./auth-config";
 import { signUpSchema, type SignUpInput } from "./auth-schemas";
-import { buildGoogleOAuthStartUrl, signUpWithPassword } from "./auth-service";
+import { signUpWithPassword, startGoogleOAuth } from "./auth-service";
 import {
   AuthDivider,
   AuthField,
@@ -93,22 +93,24 @@ export function SignUpForm() {
     if (first) setFocus(first);
   };
 
-  const handleGoogleSignUp = () => {
+  const handleGoogleSignUp = async () => {
     setBanner(null);
     setGoogleLoading(true);
-    const result = buildGoogleOAuthStartUrl();
+    const result = await startGoogleOAuth();
 
-    if (result.ok && result.data) {
-      window.location.assign(result.data.url);
+    if (result.ok) {
       return;
     }
 
     setGoogleLoading(false);
     setBanner({
-      tone: "info",
-      title: "Google OAuth awaiting configuration",
+      tone: result.code === "PROVIDER_NOT_CONFIGURED" ? "info" : "error",
+      title:
+        result.code === "PROVIDER_NOT_CONFIGURED"
+          ? "Google OAuth awaiting configuration"
+          : "Google sign-in failed",
       detail: result.message,
-      showEnvHint: true,
+      showEnvHint: result.code === "PROVIDER_NOT_CONFIGURED",
     });
   };
 

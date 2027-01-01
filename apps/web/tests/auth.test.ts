@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { maskEmail, sanitizeReturnPath } from "@/features/auth/auth-config";
+import {
+  AUTH_BACKEND_ENDPOINTS,
+  AUTH_MINIMAL_GOOGLE_SCOPES,
+  maskEmail,
+  sanitizeReturnPath,
+} from "@/features/auth/auth-config";
 import {
   evaluatePasswordStrength,
   forgotPasswordSchema,
@@ -12,6 +17,7 @@ import {
   confirmPasswordReset,
   requestPasswordReset,
   signInWithPassword,
+  startGoogleOAuth,
   verifyEmailToken,
 } from "@/features/auth/auth-service";
 
@@ -23,6 +29,15 @@ describe("Precision auth contracts, validation, and security guards", () => {
     expect(sanitizeReturnPath("https://evil.example")).toBe("/workspace");
     expect(sanitizeReturnPath("/javascript:alert(1)")).toBe("/workspace");
     expect(sanitizeReturnPath("/\\evil")).toBe("/workspace");
+    expect(sanitizeReturnPath("/workspace\r\nSet-Cookie:evil=1")).toBe("/workspace");
+  });
+
+  it("enforces minimal Google OIDC scopes and aligned backend contract paths", () => {
+    expect(AUTH_MINIMAL_GOOGLE_SCOPES).toBe("openid email profile");
+    expect(AUTH_BACKEND_ENDPOINTS.me).toBe("/auth/me");
+    expect(AUTH_BACKEND_ENDPOINTS.profile).toBe("/auth/profile");
+    expect(AUTH_BACKEND_ENDPOINTS.permissions).toBe("/auth/permissions");
+    expect(AUTH_BACKEND_ENDPOINTS.logout).toBe("/auth/logout");
   });
 
   it("masks email addresses safely for verification displays", () => {
@@ -84,6 +99,7 @@ describe("Precision auth contracts, validation, and security guards", () => {
 
   it("never fakes sessions, OAuth redirects, email verification, or resets when unconfigured", async () => {
     expect(buildGoogleOAuthStartUrl("/workspace").code).toBe("PROVIDER_NOT_CONFIGURED");
+    expect((await startGoogleOAuth("/workspace")).code).toBe("PROVIDER_NOT_CONFIGURED");
     expect((await signInWithPassword({ email: "a@b.co", password: "Password!1" })).code).toBe(
       "PROVIDER_NOT_CONFIGURED",
     );

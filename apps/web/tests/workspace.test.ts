@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildContextualPriyaReply } from "@/features/workspace/priya-panel";
 import { validateVisualPageSpec } from "@/features/workspace/visual-spec-validator";
 import { buildSampleProjectAnalysis } from "@/features/workspace/workspace-analyzer";
+import { INITIAL_SAMPLE_PROJECTS } from "@/features/workspace/workspace-fixtures";
 import { useWorkspaceStore } from "@/features/workspace/workspace-store";
 import {
   findCodepointSpan,
@@ -64,10 +65,75 @@ describe("Precision workspace invariants, validator, and store workflows", () =>
       root: {
         id: "r",
         type: "page",
-        children: [{ id: "big", type: "text", props: { body: "x".repeat(70_000) } }],
+        children: [{ id: "big", type: "text", props: { text: "x".repeat(70_000) } }],
       },
     };
     expect(validateVisualPageSpec(oversized).valid).toBe(false);
+
+    const legacyBodyAndForbidden: VisualPageSpecV1 = {
+      ...validForwardRef,
+      root: {
+        id: "r",
+        type: "page",
+        children: [
+          { id: "a1", type: "alert", props: { title: "Warn", body: "Legacy" } },
+          { id: "c1", type: "card", props: { title: "Card", body: "Legacy" } },
+          { id: "b1", type: "button", props: { label: "Go", onclick: "alert(1)" } },
+          { id: "b2", type: "button", props: { label: "Link", href: "javascript:void(0)" } },
+        ],
+      },
+    };
+    const legacyCheck = validateVisualPageSpec(legacyBodyAndForbidden);
+    expect(legacyCheck.valid).toBe(false);
+    expect(legacyCheck.errors.join(" ")).toContain("body");
+    expect(legacyCheck.errors.join(" ")).toContain("onclick");
+    expect(legacyCheck.errors.join(" ")).toContain("href");
+
+    const all24: VisualPageSpecV1 = {
+      id: "all-24",
+      schema_version: "visual-spec-v1",
+      title: "All 24 Types",
+      route: "/all",
+      root: {
+        id: "root",
+        type: "page",
+        props: { description: "Complete", layout: "single" },
+        children: [
+          { id: "n0", type: "section", props: { title: "Sec", tone: "subtle" } },
+          { id: "n1", type: "header", props: { title: "Hdr", subtitle: "Sub" } },
+          { id: "n2", type: "footer", props: { text: "Ftr" } },
+          { id: "n3", type: "nav", props: { items: ["Home"] } },
+          { id: "n4", type: "grid", props: { columns: 2 } },
+          { id: "n5", type: "stack", props: { direction: "horizontal" } },
+          { id: "n6", type: "card", props: { title: "Card", subtitle: "Sub" } },
+          { id: "n7", type: "heading", props: { text: "Title", level: 2 } },
+          { id: "n8", type: "text", props: { text: "Copy", muted: true } },
+          { id: "n9", type: "badge", props: { text: "CONFIRMED" } },
+          { id: "n10", type: "button", props: { label: "Next", href: "/next" } },
+          { id: "n11", type: "input", props: { label: "Name", placeholder: "Ada" } },
+          { id: "n12", type: "textarea", props: { label: "Notes", rows: 3 } },
+          { id: "n13", type: "select", props: { label: "Role", options: ["Admin"] } },
+          { id: "n14", type: "checkbox", props: { label: "Agree", checked: true } },
+          { id: "n15", type: "table", props: { columns: ["A"], rows: ["1"] } },
+          { id: "n16", type: "list", props: { items: ["One"] } },
+          { id: "n17", type: "list-item", props: { text: "Row", meta: "Meta" } },
+          { id: "n18", type: "tabs", props: { items: ["Tab 1"], active_index: 0 } },
+          { id: "n19", type: "stat", props: { label: "Count", value: "3" } },
+          { id: "n20", type: "divider", props: { label: "OR" } },
+          { id: "n21", type: "alert", props: { title: "Alert", message: "Ok", tone: "info" } },
+          { id: "n22", type: "avatar", props: { name: "Priya", initials: "PR" } },
+        ],
+      },
+    };
+    const allCheck = validateVisualPageSpec(all24);
+    expect(allCheck.valid).toBe(true);
+    expect(allCheck.nodeCount).toBe(24);
+
+    for (const fixtureProject of INITIAL_SAMPLE_PROJECTS) {
+      for (const page of fixtureProject.visualPages) {
+        expect(validateVisualPageSpec(page).valid).toBe(true);
+      }
+    }
   });
 
   it("produces verified evidence spans and strictly 3 requirement states with no fake answers", () => {

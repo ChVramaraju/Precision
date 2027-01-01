@@ -8,11 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Loader2, Lock, Mail } from "lucide-react";
 import { AUTH_REQUIRED_ENV_VARS, getAuthIntegrationStatus } from "./auth-config";
 import { signInSchema, type SignInInput } from "./auth-schemas";
-import {
-  buildGoogleOAuthStartUrl,
-  getSafeAuthErrorMessage,
-  signInWithPassword,
-} from "./auth-service";
+import { getSafeAuthErrorMessage, signInWithPassword, startGoogleOAuth } from "./auth-service";
 import {
   AuthDivider,
   AuthField,
@@ -47,6 +43,21 @@ export function LoginForm() {
         tone: "error",
         title: "Google sign-in failed",
         detail: getSafeAuthErrorMessage("OAUTH_ERROR"),
+      };
+    }
+    if (oauthErrorParam === "auth_not_configured") {
+      return {
+        tone: "info",
+        title: "Supabase Auth awaiting configuration",
+        detail: getSafeAuthErrorMessage("PROVIDER_NOT_CONFIGURED"),
+        showEnvHint: true,
+      };
+    }
+    if (oauthErrorParam === "session_expired") {
+      return {
+        tone: "warning",
+        title: "Session expired",
+        detail: getSafeAuthErrorMessage("SESSION_EXPIRED"),
       };
     }
     return null;
@@ -99,22 +110,24 @@ export function LoginForm() {
     setFocus(firstField);
   };
 
-  const handleGoogleSignIn = () => {
+  const handleGoogleSignIn = async () => {
     setBanner(null);
     setGoogleLoading(true);
-    const result = buildGoogleOAuthStartUrl(returnTo);
+    const result = await startGoogleOAuth(returnTo);
 
-    if (result.ok && result.data) {
-      window.location.assign(result.data.url);
+    if (result.ok) {
       return;
     }
 
     setGoogleLoading(false);
     setBanner({
-      tone: "info",
-      title: "Google OAuth awaiting configuration",
+      tone: result.code === "PROVIDER_NOT_CONFIGURED" ? "info" : "error",
+      title:
+        result.code === "PROVIDER_NOT_CONFIGURED"
+          ? "Google OAuth awaiting configuration"
+          : "Google sign-in failed",
       detail: result.message,
-      showEnvHint: true,
+      showEnvHint: result.code === "PROVIDER_NOT_CONFIGURED",
     });
   };
 

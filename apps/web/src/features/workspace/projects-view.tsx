@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Archive, Copy, Grid2x2, List, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
+import { precisionApi } from "@/lib/api/precision-api";
+import { invalidatePrecisionWorkspaceQueries } from "@/lib/api/precision-query";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "./workspace-store";
 import {
@@ -13,6 +15,7 @@ import {
 } from "./workspace-types";
 
 export function ProjectsView() {
+  const dataMode = useWorkspaceStore((s) => s.dataMode);
   const projects = useWorkspaceStore((s) => s.projects);
   const duplicateProject = useWorkspaceStore((s) => s.duplicateProject);
   const archiveProject = useWorkspaceStore((s) => s.archiveProject);
@@ -23,6 +26,7 @@ export function ProjectsView() {
   const [statusFilter, setStatusFilter] = useState<"ALL" | ProjectLifecycleStatus>("ALL");
   const [sortBy, setSortBy] = useState<"updated" | "name" | "progress">("updated");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -47,8 +51,9 @@ export function ProjectsView() {
         <div>
           <h1 className="font-display text-3xl font-normal text-[var(--fg)]">My Projects</h1>
           <p className="mt-1 text-xs text-[var(--fg-secondary)] sm:text-sm">
-            Manage active discovery workspaces, drafts, and archived records. Changes stay in this
-            demo session until backend persistence connects.
+            {dataMode === "live"
+              ? "Manage active discovery projects persisted live in PostgreSQL via FastAPI."
+              : "Manage active discovery workspaces, drafts, and archived records. Changes stay in this demo session until backend persistence connects."}
           </p>
         </div>
         <Link
@@ -61,6 +66,14 @@ export function ProjectsView() {
       </div>
 
       {/* Filters & View Toggle */}
+      {actionError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-[var(--status-missing-border)]/60 bg-[var(--status-missing-bg)] px-4 py-2.5 text-xs text-[var(--status-missing-fg)]"
+        >
+          {actionError}
+        </div>
+      ) : null}
       <div className="ws-card flex flex-wrap items-center gap-3 rounded-2xl p-3.5">
         <div className="relative min-w-[200px] flex-1">
           <Search
@@ -198,7 +211,24 @@ export function ProjectsView() {
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => duplicateProject(project.id)}
+                      title={`Duplicate ${project.name}`}
+                      onClick={async () => {
+                        setActionError(null);
+                        if (dataMode === "live") {
+                          try {
+                            await precisionApi.duplicateProject(project.id);
+                            invalidatePrecisionWorkspaceQueries();
+                          } catch (err) {
+                            setActionError(
+                              err instanceof Error
+                                ? `Duplicate failed: ${err.message}`
+                                : "Could not duplicate project on the backend.",
+                            );
+                          }
+                          return;
+                        }
+                        duplicateProject(project.id);
+                      }}
                       aria-label={`Duplicate ${project.name}`}
                       className="inline-flex size-8 items-center justify-center rounded-lg border border-[var(--ws-border)] text-[var(--fg-secondary)] hover:bg-[var(--ws-panel-subtle)]"
                     >
@@ -250,13 +280,14 @@ export function ProjectsView() {
           />
           <div className="ws-card relative z-10 w-full max-w-md space-y-4 rounded-2xl p-6 shadow-2xl">
             <h2 className="font-display text-2xl font-normal text-[var(--fg)]">
-              Delete this project?
+              {dataMode === "live" ? "Archive or delete project?" : "Delete this project?"}
             </h2>
             <p className="text-xs leading-relaxed text-[var(--fg-secondary)]">
-              This removes the project from your current demo workspace session. Production server
-              deletion will require backend authorization and retention confirmation.
+              {dataMode === "live"
+                ? "PostgreSQL immutability triggers protect source requests, blueprint versions, and activity logs from hard deletion. Archive the project to preserve full traceability, or attempt a hard delete only if no immutable records exist."
+                : "This removes the project from your current demo workspace session. Production server deletion will require backend authorization and retention confirmation."}
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmDeleteId(null)}
@@ -264,6 +295,18 @@ export function ProjectsView() {
               >
                 Cancel
               </button>
+              {dataMode === "live" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    archiveProject(confirmDeleteId, true);
+                    setConfirmDeleteId(null);
+                  }}
+                  className="ws-primary-cta min-h-9 rounded-full px-4 text-xs font-semibold"
+                >
+                  Archive project
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => {
@@ -272,7 +315,7 @@ export function ProjectsView() {
                 }}
                 className="min-h-9 rounded-full border border-[var(--status-missing-border)] bg-[var(--status-missing-bg)] px-4 text-xs font-semibold text-[var(--status-missing-fg)]"
               >
-                Delete project
+                {dataMode === "live" ? "Attempt delete" : "Delete project"}
               </button>
             </div>
           </div>

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Precision web application frontend foundation (Next.js 16 App Router, React 19, TypeScript 5, Tailwind CSS v4).",
-  "packageManager": "pnpm@12.4.2",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">=20.9.0"
   },
@@ -21,6 +21,8 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^7.1.2",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
     "@tanstack/react-query": "^5.109.0",
     "@tiptap/pm": "^3.35.3",
     "@tiptap/react": "^3.35.3",

@@ -12,7 +12,9 @@ const EXAMPLE_REQUEST =
 
 export function NewProjectView() {
   const router = useRouter();
+  const dataMode = useWorkspaceStore((s) => s.dataMode);
   const createProject = useWorkspaceStore((s) => s.createProject);
+  const createProjectLive = useWorkspaceStore((s) => s.createProjectLive);
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -20,7 +22,7 @@ export function NewProjectView() {
   const [error, setError] = useState<string | null>(null);
   const [jobState, setJobState] = useState<ProcessingJobState | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !requestText.trim()) {
       setError("Enter both a project name and the verbatim client request.");
@@ -28,6 +30,22 @@ export function NewProjectView() {
     }
     setError(null);
     setJobState("QUEUED");
+
+    if (dataMode === "live") {
+      try {
+        const newId = await createProjectLive({
+          name: name.trim(),
+          description: description.trim() || "Client request captured verbatim in PostgreSQL.",
+          originalRequest: requestText.trim(),
+        });
+        setJobState("COMPLETED");
+        router.push(`/workspace/projects/${newId}/requirements`);
+      } catch (err) {
+        setJobState("FAILED");
+        setError(err instanceof Error ? err.message : "Failed to save project in PostgreSQL.");
+      }
+      return;
+    }
 
     window.setTimeout(() => {
       setJobState("PROCESSING");
@@ -49,14 +67,19 @@ export function NewProjectView() {
       <div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ws-border-strong)] bg-[var(--ws-panel-subtle)] px-3 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
           <FileText className="size-3.5" aria-hidden="true" />
-          <span>Pasted Text Intake · Demo Analyzer</span>
+          <span>
+            {dataMode === "live"
+              ? "Pasted Text Intake · Live PostgreSQL"
+              : "Pasted Text Intake · Demo Analyzer"}
+          </span>
         </span>
         <h1 className="mt-3 font-display text-3xl font-normal text-[var(--fg)] sm:text-4xl">
           Create New <span className="italic text-[var(--accent)]">Project</span>
         </h1>
         <p className="mt-1.5 text-sm text-[var(--fg-secondary)]">
-          Your original client request is preserved verbatim. Production document uploads stay
-          disabled until security, type, retention, and deletion rules are approved.
+          {dataMode === "live"
+            ? "Your original client request is preserved verbatim in PostgreSQL. Private document uploads (PDF, DOCX, TXT, MD, images) are also available inside Requirements."
+            : "Your original client request is preserved verbatim. Production document uploads require an authenticated PostgreSQL workspace session."}
         </p>
       </div>
 
@@ -166,14 +189,18 @@ export function NewProjectView() {
               className="size-3.5 text-[var(--status-confirmed-fg)]"
               aria-hidden="true"
             />
-            <span>Runs deterministic sample analysis (live LLM pending)</span>
+            <span>
+              {dataMode === "live"
+                ? "Saves verbatim to PostgreSQL (ready for live AI analysis)"
+                : "Runs deterministic sample analysis (live LLM pending)"}
+            </span>
           </span>
           <button
             type="submit"
             disabled={jobState === "QUEUED" || jobState === "PROCESSING"}
             className="ws-primary-cta inline-flex min-h-11 items-center gap-2 rounded-full px-6 text-sm font-semibold disabled:opacity-70"
           >
-            <span>Create &amp; Analyse</span>
+            <span>{dataMode === "live" ? "Create & Save Request" : "Create & Analyse"}</span>
             <ArrowRight className="size-4" aria-hidden="true" />
           </button>
         </div>

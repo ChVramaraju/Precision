@@ -3,19 +3,27 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, RefreshCw, Save } from "lucide-react";
+import { precisionApi } from "@/lib/api/precision-api";
+import { invalidatePrecisionProjectQueries } from "@/lib/api/precision-query";
 import { cn } from "@/lib/utils";
 import { ProjectHeader, ProjectNotFoundState } from "./project-header";
 import { useWorkspaceStore } from "./workspace-store";
 import type { BriefSectionKey } from "./workspace-types";
 
 export function BriefBuilderView({ projectId }: { projectId: string }) {
+  const dataMode = useWorkspaceStore((s) => s.dataMode);
   const project = useWorkspaceStore((s) => s.projects.find((p) => p.id === projectId));
   const saveSection = useWorkspaceStore((s) => s.saveBriefSection);
   const regenerate = useWorkspaceStore((s) => s.regenerateBriefPreservingEdits);
 
   const [activeKey, setActiveKey] = useState<BriefSectionKey>("executive_summary");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [savedNotice, setSavedNotice] = useState<{ tone: "status" | "error"; text: string } | null>(
+    null,
+  );
+  const [isSaving, setIsSaving] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const briefIdsByProject = useWorkspaceStore((s) => s.briefIdsByProject);
 
   if (!project) return <ProjectNotFoundState />;
 
@@ -23,10 +31,49 @@ export function BriefBuilderView({ projectId }: { projectId: string }) {
     project.briefSections.find((s) => s.key === activeKey) ?? project.briefSections[0];
   const currentValue = activeSec ? (drafts[activeSec.key] ?? activeSec.content) : "";
 
-  const handleSave = () => {
-    if (!activeSec) return;
+  const handleSave = async () => {
+    if (!activeSec || isSaving) return;
+    if (dataMode === "live") {
+      const briefId = briefIdsByProject[project.id];
+      if (!briefId) {
+        setSavedNotice({
+          tone: "error",
+          text: "Active brief ID is not synced yet. Refresh the page and try again.",
+        });
+        return;
+      }
+      setIsSaving(true);
+      setSavedNotice(null);
+      try {
+        await precisionApi.upsertBriefSection(project.id, briefId, activeSec.key, {
+          content_markdown: currentValue,
+          manually_edited: true,
+        });
+        await invalidatePrecisionProjectQueries(project.id);
+        setDrafts((prev) => {
+          const next = { ...prev };
+          delete next[activeSec.key];
+          return next;
+        });
+        setSavedNotice({
+          tone: "status",
+          text: `Saved "${activeSec.title}" to PostgreSQL as a human-edited protected section.`,
+        });
+      } catch (err) {
+        setSavedNotice({
+          tone: "error",
+          text: err instanceof Error ? err.message : "Could not save brief section.",
+        });
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
     saveSection(project.id, activeSec.key, currentValue);
-    setSavedNotice(`Saved "${activeSec.title}" as a new version snapshot.`);
+    setSavedNotice({
+      tone: "status",
+      text: `Saved "${activeSec.title}" as a new version snapshot.`,
+    });
     window.setTimeout(() => setSavedNotice(null), 3500);
   };
 
@@ -40,16 +87,53 @@ export function BriefBuilderView({ projectId }: { projectId: string }) {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => {
+              disabled={isGenerating}
+              title="Regenerate unedited sections while preserving human-edited content"
+              onClick={async () => {
+                if (dataMode === "live") {
+                  if (isGenerating) return;
+                  setIsGenerating(true);
+                  setSavedNotice(null);
+                  try {
+                    const res = await precisionApi.generateBriefAi(project.id);
+                    await invalidatePrecisionProjectQueries(project.id);
+                    setDrafts({});
+                    setSavedNotice({
+                      tone: "status",
+                      text: `AI brief draft (${res.provider}): ${res.persisted_count} section(s) updated, ${res.preserved_manual_edits} human-edited section(s) preserved.`,
+                    });
+                  } catch (err) {
+                    setSavedNotice({
+                      tone: "error",
+                      text:
+                        err instanceof Error ? err.message : "Could not generate brief sections.",
+                    });
+                  } finally {
+                    setIsGenerating(false);
+                  }
+                  return;
+                }
                 regenerate(project.id);
                 setDrafts({});
-                setSavedNotice("Regenerated unedited sections while preserving manual edits.");
+                setSavedNotice({
+                  tone: "status",
+                  text: "Regenerated unedited sections while preserving manual edits.",
+                });
                 window.setTimeout(() => setSavedNotice(null), 3500);
               }}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--ws-border-strong)] bg-[var(--ws-panel-bg)] px-4 text-xs font-medium text-[var(--fg)]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--ws-border-strong)] bg-[var(--ws-panel-bg)] px-4 text-xs font-medium text-[var(--fg)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <RefreshCw className="size-3.5 text-[var(--accent)]" aria-hidden="true" />
-              <span>Regenerate (keep edits)</span>
+              <RefreshCw
+                className={cn("size-3.5 text-[var(--accent)]", isGenerating && "animate-spin")}
+                aria-hidden="true"
+              />
+              <span>
+                {dataMode === "live"
+                  ? isGenerating
+                    ? "Generating Brief…"
+                    : "AI Regenerate (keep edits)"
+                  : "Regenerate (keep edits)"}
+              </span>
             </button>
             <Link
               href={`/workspace/projects/${project.id}/exports`}
@@ -63,11 +147,16 @@ export function BriefBuilderView({ projectId }: { projectId: string }) {
 
       {savedNotice ? (
         <div
-          role="status"
-          className="inline-flex items-center gap-2 rounded-xl border border-[var(--status-confirmed-border)] bg-[var(--status-confirmed-bg)] px-4 py-2 text-xs font-medium text-[var(--status-confirmed-fg)]"
+          role={savedNotice.tone === "error" ? "alert" : "status"}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-medium",
+            savedNotice.tone === "error"
+              ? "border-[var(--status-missing-border)] bg-[var(--status-missing-bg)] text-[var(--status-missing-fg)]"
+              : "border-[var(--status-confirmed-border)] bg-[var(--status-confirmed-bg)] text-[var(--status-confirmed-fg)]",
+          )}
         >
           <CheckCircle2 className="size-4" aria-hidden="true" />
-          <span>{savedNotice}</span>
+          <span>{savedNotice.text}</span>
         </div>
       ) : null}
 
@@ -90,7 +179,13 @@ export function BriefBuilderView({ projectId }: { projectId: string }) {
               >
                 <span className="font-medium">{sec.title}</span>
                 <span className="font-mono text-[9px] uppercase opacity-75">
-                  {sec.manuallyEdited ? "Human-edited (protected)" : "Sample draft"}
+                  {sec.manuallyEdited
+                    ? "Human-edited (protected)"
+                    : sec.content.trim()
+                      ? dataMode === "live"
+                        ? "AI / saved draft"
+                        : "Sample draft"
+                      : "Awaiting input"}
                 </span>
               </button>
             );
@@ -111,11 +206,12 @@ export function BriefBuilderView({ projectId }: { projectId: string }) {
               </div>
               <button
                 type="button"
-                onClick={handleSave}
-                className="ws-primary-cta inline-flex min-h-9 items-center gap-1.5 rounded-full px-5 text-xs font-semibold"
+                disabled={isSaving}
+                onClick={() => void handleSave()}
+                className="ws-primary-cta inline-flex min-h-9 items-center gap-1.5 rounded-full px-5 text-xs font-semibold disabled:opacity-50"
               >
                 <Save className="size-3.5" aria-hidden="true" />
-                <span>Save Section</span>
+                <span>{isSaving ? "Saving…" : "Save Section"}</span>
               </button>
             </div>
 

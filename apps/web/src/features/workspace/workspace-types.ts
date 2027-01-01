@@ -157,6 +157,17 @@ export interface DeliverableItem {
   notes: string;
   /** Official checklist contains ONLY approved/confirmed items; proposals remain separate. */
   approvalState: "APPROVED" | "PROPOSED";
+  approvedByDecisionId?: string;
+}
+
+export interface ExportRecordItem {
+  id: string;
+  format: "MARKDOWN" | "JSON" | "PDF" | "DOCX";
+  status: "PENDING" | "READY" | "FAILED" | "EXPIRED";
+  createdAt: string;
+  byteSize: number | null;
+  briefId: string | null;
+  blueprintVersionId: string | null;
 }
 
 /** Canonical 9-section baseline from FEATURE_SPECIFICATIONS.md. */
@@ -192,6 +203,7 @@ export interface VersionSnapshot {
   createdAt: string;
   /** Frozen read-only payload snippet for safe inspection & non-destructive restore. */
   briefSnapshot: BriefSection[];
+  snapshotJson?: Record<string, unknown>;
 }
 
 export interface ActivityEvent {
@@ -214,10 +226,13 @@ export interface WorkspaceNotification {
   tone: "info" | "warning" | "error" | "success";
 }
 
+export type VisualPropPrimitive = string | number | boolean | null;
+export type VisualPropValue = VisualPropPrimitive | VisualPropPrimitive[] | VisualPropPrimitive[][];
+
 export interface VisualNodeV1 {
   id: string;
   type: string;
-  props?: Record<string, string | number | boolean | string[]>;
+  props?: Record<string, VisualPropValue>;
   children?: VisualNodeV1[];
   target_node_id?: string;
 }
@@ -250,6 +265,8 @@ export interface WorkspaceProject {
   briefSections: BriefSection[];
   visualPages: VisualPageSpecV1[];
   versions: VersionSnapshot[];
+  sourceRequestCount: number;
+  exports: ExportRecordItem[];
 }
 
 export interface WorkspaceStats {
