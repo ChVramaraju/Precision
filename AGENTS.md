@@ -17,11 +17,10 @@ These instructions apply to AI coding assistants and contributors working in thi
 ## Architecture boundaries
 - Frontend: `apps/web`.
 - Backend/API: `apps/api`.
-- AI engine and model adapters: `services/ai-engine`.
-- Document/OCR processing: `services/document-worker` only when implemented.
-- Background tasks: `services/background-worker` only when needed.
-- Database migrations and policies: `database/`.
-- Shared API/data contracts: `packages/contracts` and `packages/shared-schemas`.
+- Infrastructure and cross-app tests: `infra/` and `tests/`.
+- AI orchestration, model adapters and document-processing interfaces are owned by the backend integration boundary under `apps/api/app/integrations/`; isolate deployable workers only when an evaluated workload requires them.
+- Database models and migrations: `apps/api/app/db/{models,migrations}/`.
+- Shared language-neutral API contracts and examples: `packages/contracts/`; backend Pydantic schemas remain authoritative at runtime.
 - Product and engineering decisions must be documented under `docs/`.
 
 ## Coding rules
