@@ -1,57 +1,128 @@
-"""Authentication readiness endpoint aligned with frontend AUTH_ENDPOINTS."""
+"""Authentication readiness and protected application-identity endpoints.
+
+Supabase Auth is the single identity authority for login, signup, email verification,
+password recovery, refresh tokens, and Google OAuth. These FastAPI routes validate
+Supabase JWTs and enforce backend authorization and profile boundaries.
+"""
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
-from app.core.config import Settings
-from app.core.dependencies import get_settings_dep
-from app.schemas.auth import AuthStatusResponse
+from app.core.dependencies import get_auth_service_dep, get_current_user
+from app.core.supabase_jwt import SupabaseIdentity
+from app.schemas.auth import (
+    AuthenticatedUserResponse,
+    AuthSessionResponse,
+    AuthStatusResponse,
+    LogoutAcknowledgementResponse,
+    PermissionsResponse,
+    UpdateUserProfileRequest,
+    UserProfileResponse,
+)
+from app.schemas.common import ErrorEnvelope
+from app.services.auth_service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-PLANNED_AUTH_ENDPOINTS: dict[str, str] = {
-    "signIn": "/auth/login",
-    "signUp": "/auth/signup",
-    "signOut": "/auth/logout",
-    "session": "/auth/session",
-    "forgotPassword": "/auth/forgot-password",
-    "resetPassword": "/auth/reset-password",
-    "verifyEmail": "/auth/verify-email",
-    "resendVerification": "/auth/resend-verification",
-    "googleOAuthStart": "/auth/oauth/google/start",
-    "googleOAuthCallback": "/auth/oauth/google/callback",
+_PROTECTED_RESPONSES: dict[int | str, dict[str, object]] = {
+    401: {"model": ErrorEnvelope, "description": "Missing, malformed, expired, or invalid JWT."},
+    403: {"model": ErrorEnvelope, "description": "Caller lacks required workspace permission."},
+    501: {
+        "model": ErrorEnvelope,
+        "description": "Supabase Auth or profile persistence is not configured yet.",
+    },
 }
 
 
 @router.get(
     "/status",
     response_model=AuthStatusResponse,
-    summary="Authentication provider readiness status",
+    summary="Supabase Auth and persistence readiness status",
 )
 async def auth_status(
-    settings: Annotated[Settings, Depends(get_settings_dep)],
+    service: Annotated[AuthService, Depends(get_auth_service_dep)],
 ) -> AuthStatusResponse:
-    if not settings.auth_live_enabled:
-        return AuthStatusResponse(
-            live_auth_enabled=False,
-            google_oauth_enabled=False,
-            status="not_configured",
-            message=(
-                "Authentication endpoints are not live in this milestone. "
-                "Protected routes fail closed until identity provider integration is completed."
-            ),
-            planned_endpoints=PLANNED_AUTH_ENDPOINTS,
-        )
-    return AuthStatusResponse(
-        live_auth_enabled=False,
-        google_oauth_enabled=False,
-        status="provider_adapter_pending",
-        message=(
-            "AUTH_LIVE_ENABLED is true, but the server-side token verification adapter "
-            "has not been implemented yet. Protected routes remain closed."
-        ),
-        planned_endpoints=PLANNED_AUTH_ENDPOINTS,
-    )
+    return service.get_status()
+
+
+@router.get(
+    "/me",
+    response_model=AuthenticatedUserResponse,
+    summary="Get the verified authenticated user identity",
+    responses=_PROTECTED_RESPONSES,
+)
+async def auth_me(
+    current_user: Annotated[SupabaseIdentity, Depends(get_current_user)],
+    service: Annotated[AuthService, Depends(get_auth_service_dep)],
+) -> AuthenticatedUserResponse:
+    return await service.get_me(current_user)
+
+
+@router.get(
+    "/session",
+    response_model=AuthSessionResponse,
+    summary="Inspect validated Supabase session metadata",
+    responses=_PROTECTED_RESPONSES,
+)
+async def auth_session(
+    current_user: Annotated[SupabaseIdentity, Depends(get_current_user)],
+    service: Annotated[AuthService, Depends(get_auth_service_dep)],
+) -> AuthSessionResponse:
+    return service.get_session(current_user)
+
+
+@router.get(
+    "/profile",
+    response_model=UserProfileResponse,
+    summary="Fetch the caller's application UserProfile",
+    responses=_PROTECTED_RESPONSES,
+)
+async def get_profile(
+    current_user: Annotated[SupabaseIdentity, Depends(get_current_user)],
+    service: Annotated[AuthService, Depends(get_auth_service_dep)],
+) -> UserProfileResponse:
+    return await service.get_profile(current_user)
+
+
+@router.patch(
+    "/profile",
+    response_model=UserProfileResponse,
+    summary="Update editable UserProfile fields",
+    responses=_PROTECTED_RESPONSES,
+)
+async def patch_profile(
+    payload: UpdateUserProfileRequest,
+    current_user: Annotated[SupabaseIdentity, Depends(get_current_user)],
+    service: Annotated[AuthService, Depends(get_auth_service_dep)],
+) -> UserProfileResponse:
+    return await service.update_profile(current_user, payload)
+
+
+@router.get(
+    "/permissions",
+    response_model=PermissionsResponse,
+    summary="Evaluate caller permissions for an optional workspace",
+    responses=_PROTECTED_RESPONSES,
+)
+async def get_permissions(
+    current_user: Annotated[SupabaseIdentity, Depends(get_current_user)],
+    service: Annotated[AuthService, Depends(get_auth_service_dep)],
+    workspace_id: Annotated[str | None, Query(min_length=1, max_length=64)] = None,
+) -> PermissionsResponse:
+    return await service.get_permissions(current_user, workspace_id=workspace_id)
+
+
+@router.post(
+    "/logout",
+    response_model=LogoutAcknowledgementResponse,
+    summary="Record backend logout audit acknowledgement",
+    responses=_PROTECTED_RESPONSES,
+)
+async def auth_logout(
+    current_user: Annotated[SupabaseIdentity, Depends(get_current_user)],
+    service: Annotated[AuthService, Depends(get_auth_service_dep)],
+) -> LogoutAcknowledgementResponse:
+    return await service.record_logout(current_user)

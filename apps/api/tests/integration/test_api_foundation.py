@@ -66,9 +66,11 @@ async def test_system_and_auth_status_are_truthful(client: AsyncClient) -> None:
     auth_resp = await client.get("/api/v1/auth/status")
     assert auth_resp.status_code == 200
     auth_body = auth_resp.json()
+    assert auth_body["auth_authority"] == "supabase_auth"
     assert auth_body["live_auth_enabled"] is False
     assert auth_body["google_oauth_enabled"] is False
-    assert auth_body["planned_endpoints"]["signIn"] == "/auth/login"
+    assert auth_body["backend_endpoints"]["me"] == "/api/v1/auth/me"
+    assert auth_body["backend_endpoints"]["permissions"] == "/api/v1/auth/permissions"
 
 
 async def test_visual_spec_validate_endpoint(client: AsyncClient) -> None:

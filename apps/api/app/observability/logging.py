@@ -25,6 +25,9 @@ _SENSITIVE_KEY_PARTS = (
     "database_url",
     "private_key",
     "credential",
+    "auth_code",
+    "authorization_code",
+    "session_id",
 )
 
 _URL_CREDS_RE = re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]*://[^:\s/]+:)([^@\s]+)(@)")

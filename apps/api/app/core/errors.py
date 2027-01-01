@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.observability.logging import request_id_ctx
@@ -186,6 +187,57 @@ def register_exception_handlers(app: FastAPI) -> None:
             code=_http_status_code_label(exc.status_code),
             message=message,
             status_code=exc.status_code,
+        )
+
+    @app.exception_handler(IntegrityError)
+    async def handle_integrity_error(request: Request, exc: IntegrityError) -> JSONResponse:
+        logger.warning(
+            "Database integrity constraint violation",
+            extra={
+                "operation": f"{request.method} {request.url.path}",
+                "error_code": "CONFLICT",
+                "sqlstate": getattr(getattr(exc, "orig", None), "sqlstate", None),
+            },
+        )
+        return _error_response(
+            code="CONFLICT",
+            message=(
+                "The requested change violates a database uniqueness, "
+                "reference, or invariant constraint."
+            ),
+            status_code=409,
+        )
+
+    @app.exception_handler(DataError)
+    async def handle_data_error(request: Request, exc: DataError) -> JSONResponse:
+        _ = exc
+        logger.warning(
+            "Database data validation error",
+            extra={
+                "operation": f"{request.method} {request.url.path}",
+                "error_code": "VALIDATION_ERROR",
+            },
+        )
+        return _error_response(
+            code="VALIDATION_ERROR",
+            message="One or more input values are invalid for the target field.",
+            status_code=422,
+        )
+
+    @app.exception_handler(SQLAlchemyError)
+    async def handle_sqlalchemy_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+        logger.error(
+            "Database operation failed",
+            extra={
+                "operation": f"{request.method} {request.url.path}",
+                "error_category": "DATABASE",
+                "error_class": type(exc).__name__,
+            },
+        )
+        return _error_response(
+            code="DEPENDENCY_UNAVAILABLE",
+            message="The database is temporarily unavailable. Please retry.",
+            status_code=503,
         )
 
     @app.exception_handler(Exception)

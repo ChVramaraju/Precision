@@ -34,7 +34,11 @@ def test_settings() -> Settings:
         log_level="WARNING",
         cors_origins=["http://localhost:3000"],
         database_url=None,
+        auth_live_enabled=False,
+        google_oauth_enabled=False,
+        supabase_url=None,
         expose_docs=True,
+        _env_file=None,  # type: ignore[call-arg]
     )
 
 

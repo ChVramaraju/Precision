@@ -79,13 +79,17 @@ def test_database_url_normalization_and_discrete_composition() -> None:
     discrete_pw = secrets.token_hex(8)
 
     from_url = Settings(
-        database_url=SecretStr(f"postgresql://user:{dsn_pw}@localhost:5432/precision"),
+        database_url=SecretStr(
+            f"postgresql://user:{dsn_pw}@localhost:5432/precision?sslmode=require"
+        ),
         _env_file=None,  # type: ignore[call-arg]
     )
     normalized = from_url.effective_database_url()
     assert normalized is not None
     assert normalized.drivername == "postgresql+asyncpg"
     assert normalized.database == "precision"
+    assert "sslmode" not in normalized.query
+    assert normalized.query.get("ssl") == "require"
     assert dsn_pw not in repr(from_url)
 
     discrete = Settings(

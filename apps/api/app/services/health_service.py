@@ -80,13 +80,17 @@ class HealthService:
                     detail=probe.detail,
                 ),
                 "authentication": IntegrationCapabilityStatus(
-                    status=(
-                        "not_configured"
-                        if not self._settings.auth_live_enabled
-                        else "boundary_only"
-                    ),
+                    status="active"
+                    if self._settings.supabase_auth_configured()
+                    else "not_configured",
                     owner_workstream="ramaraju/backend",
-                    detail="Fail-closed auth boundary present; provider wiring pending.",
+                    detail=(
+                        "Supabase JWT verifier configured; check /api/v1/auth/status for Google "
+                        "OAuth and DB persistence flags."
+                        if self._settings.supabase_auth_configured()
+                        else "Supabase Auth JWT verifier ready; awaiting SUPABASE_URL and "
+                        "AUTH_LIVE_ENABLED=true."
+                    ),
                 ),
                 "ai_analysis": IntegrationCapabilityStatus(
                     status="not_configured" if self._settings.gemini_enabled else "disabled",

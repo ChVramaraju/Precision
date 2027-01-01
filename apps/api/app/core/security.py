@@ -1,4 +1,4 @@
-"""Security boundaries and cryptographic helpers (fail-closed until auth is wired)."""
+"""Security boundaries and cryptographic helpers (Supabase Auth single authority)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,8 @@ import time
 from dataclasses import dataclass
 
 from app.core.config import Settings
-from app.core.errors import IntegrationNotConfiguredError
+from app.core.errors import AuthenticationError, IntegrationNotConfiguredError
+from app.core.supabase_jwt import SupabaseIdentity, SupabaseJwtVerifier
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +20,16 @@ class AuthContext:
     workspace_id: str
     role: str
     issuer: str
+
+
+def extract_bearer_token(authorization_header: str | None) -> str:
+    """Extract a Bearer access token from the Authorization header safely."""
+    if not authorization_header:
+        raise AuthenticationError("Authorization header is required.")
+    parts = authorization_header.strip().split(" ")
+    if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1].strip():
+        raise AuthenticationError("Authorization header must use Bearer scheme.")
+    return parts[1].strip()
 
 
 def verify_hmac_sha256_signature(
@@ -47,21 +58,21 @@ def verify_hmac_sha256_signature(
     return hmac.compare_digest(expected_digest, normalized)
 
 
-async def require_auth_context(settings: Settings) -> AuthContext:
-    """Fail-closed authentication boundary until identity provider integration is completed.
-
-    Intentionally rejects all calls rather than trusting spoofable client headers or
-    returning fabricated demo sessions.
-    """
-    if not settings.auth_live_enabled:
+async def require_auth_context(
+    settings: Settings,
+    *,
+    authorization_header: str | None = None,
+    verifier: SupabaseJwtVerifier | None = None,
+) -> SupabaseIdentity:
+    """Fail-closed Supabase JWT verification boundary for protected endpoints."""
+    if not settings.supabase_auth_configured():
         raise IntegrationNotConfiguredError(
-            "Authentication",
+            "Supabase Auth",
             message=(
-                "Live authentication is not configured in this milestone. "
-                "Protected routes remain closed until identity verification is wired."
+                "Live Supabase Auth verification is not configured in this environment. "
+                "Protected routes remain closed until SUPABASE_URL and AUTH_LIVE_ENABLED are set."
             ),
         )
-    raise IntegrationNotConfiguredError(
-        "Authentication",
-        message="Token verification adapter has not been implemented yet.",
-    )
+    token = extract_bearer_token(authorization_header)
+    active_verifier = verifier or SupabaseJwtVerifier(settings=settings)
+    return await active_verifier.verify_access_token(token)

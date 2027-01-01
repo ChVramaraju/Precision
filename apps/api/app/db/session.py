@@ -48,6 +48,10 @@ class DatabaseManager:
     def driver_name(self) -> str | None:
         return self._url.drivername if self._url is not None else None
 
+    @property
+    def session_factory(self) -> async_sessionmaker[AsyncSession] | None:
+        return self._session_factory
+
     def get_engine(self) -> AsyncEngine | None:
         """Create and cache the async engine only when PostgreSQL is configured."""
         if self._url is None:
@@ -111,3 +115,16 @@ class DatabaseManager:
             await self._engine.dispose()
             self._engine = None
             self._session_factory = None
+
+
+async def apply_rls_user_context(session: AsyncSession, user_id: str) -> None:
+    """Bind verified caller UUID transaction-locally so pooled connections never leak identity.
+
+    Uses PostgreSQL `set_config(..., is_local => true)`, which resets automatically at
+    COMMIT/ROLLBACK. Note: privileged roles that hold BYPASSRLS still require independent
+    FastAPI authorization checks (enforced by AuthService).
+    """
+    await session.execute(
+        text("SELECT set_config('app.current_user_id', :uid, true)"),
+        {"uid": user_id},
+    )

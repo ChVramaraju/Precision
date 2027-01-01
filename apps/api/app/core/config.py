@@ -72,7 +72,11 @@ class Settings(BaseSettings):
     expose_docs: bool | None = None
 
     # Security & CORS
+    site_url: str = "http://localhost:3000"
     cors_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["http://localhost:3000"]
+    )
+    allowed_redirect_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3000"]
     )
     cors_allow_credentials: bool = True
@@ -98,19 +102,55 @@ class Settings(BaseSettings):
 
     # Explicit feature gates (off by default until implemented & verified)
     auth_live_enabled: bool = False
+    google_oauth_enabled: bool = False
     gemini_enabled: bool = False
     ocr_enabled: bool = False
     sarvam_enabled: bool = False
     pgvector_enabled: bool = False
     arq_enabled: bool = False
 
-    # Server-only secrets (never exposed in logs, responses, or client bundles)
+    # Stage 3.4-3.6 configurable integration adapters (safe fail-closed defaults)
+    object_storage_provider: Literal["none", "local", "supabase"] = "none"
+    local_storage_dir: str = ".private_storage"
+    supabase_storage_bucket: str = "precision-sources"
+    storage_signing_secret: SecretStr | None = None
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_user: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from_email: str | None = None
+    smtp_use_tls: bool = True
+    ocr_tesseract_cmd: str | None = None
+    ai_request_timeout_seconds: float = Field(default=45.0, gt=1.0, le=180.0)
+    ai_max_retries: int = Field(default=2, ge=0, le=5)
+
+    # Server-only secrets & Supabase Auth JWT verification settings
     supabase_url: str | None = None
+    supabase_jwt_issuer: str | None = None
+    supabase_jwks_url: str | None = None
+    supabase_jwt_audience: str = "authenticated"
+    supabase_jwt_algorithms: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["RS256", "ES256"]
+    )
+    supabase_jwt_secret: SecretStr | None = None
+    supabase_jwks_cache_ttl_seconds: int = Field(default=300, ge=30, le=3600)
+    supabase_jwks_timeout_seconds: float = Field(default=5.0, gt=0.0, le=30.0)
     supabase_anon_key: SecretStr | None = None
     supabase_service_role_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
     gemini_model: str | None = None
     sarvam_api_key: SecretStr | None = None
+    sarvam_chat_model: str = "sarvam-105b"
+    sarvam_conversation_model: str = "sarvam-105b-conversations"
+    sarvam_stt_model: str = "saaras:v4"
+    sarvam_tts_model: str = "bulbul:v4-flash"
+    sarvam_tts_speaker: str = "simran_en_customer"
+    sarvam_tts_fallback_speaker: str = "priya"
+    sarvam_vision_enabled: bool = False
+    ai_fallback_enabled: bool = True
+    ai_circuit_failure_threshold: int = Field(default=3, ge=1, le=20)
+    ai_circuit_reset_seconds: float = Field(default=60.0, gt=1.0, le=600.0)
+    ai_cache_ttl_seconds: float = Field(default=300.0, ge=0.0, le=3600.0)
     n8n_webhook_base_url: str | None = None
     n8n_webhook_secret: SecretStr | None = None
     resend_api_key: SecretStr | None = None
@@ -123,14 +163,34 @@ class Settings(BaseSettings):
             raise ValueError("API_V1_PREFIX must start with '/'.")
         return normalized or "/api/v1"
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "allowed_redirect_origins", mode="before")
     @classmethod
     def validate_cors_origins(cls, value: object) -> list[str]:
         if value is None:
             return []
         if isinstance(value, (str, list)):
             return _parse_origins(value)
-        raise ValueError("CORS_ORIGINS must be a comma-separated string or JSON list.")
+        raise ValueError("Origin lists must be a comma-separated string or JSON list.")
+
+    @field_validator("supabase_jwt_algorithms", mode="before")
+    @classmethod
+    def validate_jwt_algorithms(cls, value: object) -> list[str]:
+        allowed_supported = {"RS256", "ES256", "HS256"}
+        if isinstance(value, str):
+            raw_list = [part.strip().upper() for part in value.split(",") if part.strip()]
+        elif isinstance(value, list):
+            raw_list = [str(part).strip().upper() for part in value if str(part).strip()]
+        else:
+            raise ValueError("SUPABASE_JWT_ALGORITHMS must be a comma-separated string or list.")
+        if not raw_list:
+            raise ValueError("SUPABASE_JWT_ALGORITHMS must not be empty.")
+        for alg in raw_list:
+            if alg == "NONE" or alg not in allowed_supported:
+                raise ValueError(
+                    f"Unsupported or unsafe JWT algorithm '{alg}'. "
+                    f"Allowed: {', '.join(sorted(allowed_supported))}."
+                )
+        return list(dict.fromkeys(raw_list))
 
     @field_validator("database_url", mode="before")
     @classmethod
@@ -141,12 +201,15 @@ class Settings(BaseSettings):
 
     @field_validator(
         "db_password",
+        "supabase_jwt_secret",
         "supabase_anon_key",
         "supabase_service_role_key",
         "gemini_api_key",
         "sarvam_api_key",
         "n8n_webhook_secret",
         "resend_api_key",
+        "storage_signing_secret",
+        "smtp_password",
         mode="before",
     )
     @classmethod
@@ -185,14 +248,69 @@ class Settings(BaseSettings):
         if self.sarvam_enabled and not self.sarvam_api_key:
             raise ValueError("SARVAM_ENABLED=true requires SARVAM_API_KEY.")
 
+        if "HS256" in self.supabase_jwt_algorithms and (
+            self.supabase_jwt_secret is None
+            or not self.supabase_jwt_secret.get_secret_value().strip()
+        ):
+            raise ValueError("HS256 in SUPABASE_JWT_ALGORITHMS requires SUPABASE_JWT_SECRET.")
+
+        if self.auth_live_enabled:
+            if not self.supabase_url or not self.supabase_url.strip():
+                raise ValueError("AUTH_LIVE_ENABLED=true requires SUPABASE_URL.")
+            parsed_sb = urlsplit(self.supabase_url.strip())
+            if parsed_sb.scheme not in {"http", "https"} or not parsed_sb.netloc:
+                raise ValueError("SUPABASE_URL must be a valid http(s) URL.")
+            if self.app_env in {"staging", "production"} and parsed_sb.scheme != "https":
+                raise ValueError("SUPABASE_URL must use HTTPS in staging/production.")
+
+        if self.google_oauth_enabled and not self.auth_live_enabled:
+            raise ValueError("GOOGLE_OAUTH_ENABLED=true requires AUTH_LIVE_ENABLED=true.")
+
         return self
+
+    def effective_supabase_jwt_issuer(self) -> str | None:
+        """Return explicit issuer override or derive <SUPABASE_URL>/auth/v1."""
+        if self.supabase_jwt_issuer and self.supabase_jwt_issuer.strip():
+            return self.supabase_jwt_issuer.strip().rstrip("/")
+        if self.supabase_url and self.supabase_url.strip():
+            return f"{self.supabase_url.strip().rstrip('/')}/auth/v1"
+        return None
+
+    def effective_supabase_jwks_url(self) -> str | None:
+        """Return explicit JWKS override or derive <SUPABASE_URL>/auth/v1/.well-known/jwks.json."""
+        if self.supabase_jwks_url and self.supabase_jwks_url.strip():
+            return self.supabase_jwks_url.strip()
+        issuer = self.effective_supabase_jwt_issuer()
+        if issuer:
+            return f"{issuer}/.well-known/jwks.json"
+        return None
+
+    def supabase_auth_configured(self) -> bool:
+        """Return True only when live Supabase Auth JWT verification settings are complete."""
+        return bool(
+            self.auth_live_enabled
+            and self.effective_supabase_jwt_issuer()
+            and (
+                self.effective_supabase_jwks_url()
+                or (
+                    "HS256" in self.supabase_jwt_algorithms and self.supabase_jwt_secret is not None
+                )
+            )
+        )
 
     def effective_database_url(self) -> URL | None:
         """Build a normalized asyncpg SQLAlchemy URL without logging or mutating secrets."""
         if self.database_url is not None:
             url = make_url(self.database_url.get_secret_value().strip())
             if url.drivername in {"postgres", "postgresql"}:
-                return url.set(drivername="postgresql+asyncpg")
+                url = url.set(drivername="postgresql+asyncpg")
+            # asyncpg expects `ssl` rather than libpq's `sslmode` query parameter.
+            if url.drivername == "postgresql+asyncpg" and "sslmode" in url.query:
+                query = dict(url.query)
+                sslmode = query.pop("sslmode")
+                if "ssl" not in query and sslmode:
+                    query["ssl"] = sslmode
+                url = url.set(query=query)
             return url
 
         if self.db_host and self.db_name and self.db_user:

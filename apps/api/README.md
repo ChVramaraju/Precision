@@ -14,8 +14,8 @@ Backend application workspace for **Precision** (`ramaraju/backend`), aligned wi
 | Domain enums & deterministic invariants | **Active** | `ramaraju/backend` | Pure Python rules (3 states, `UNICODE_CODEPOINT` spans, proposal/edit/history/answer rules, `visual-spec-v1` two-pass validator) |
 | Authoritative `visual-spec-v1` validator API | **Active** | `ramaraju/backend` | `POST /api/v1/visual-specs/validate` |
 | OpenAPI & JSON Schema artifacts | **Active** | `ramaraju/backend` | Exported to `packages/contracts/{openapi,schemas,examples}/` with drift tests |
-| PostgreSQL connection & SQLAlchemy boundary | **Boundary only** | `ramaraju/backend` / `nikhil/db` | Lazy `AsyncEngine`/`AsyncSession` + `DeclarativeBase`; **no tables or migrations** yet (`app/db/models/` and `app/db/migrations/` owned by `nikhil/db`) |
-| Authentication & Google OAuth | **Not configured (fail-closed)** | `ramaraju/backend` | `GET /api/v1/auth/status` documents planned paths matching frontend; protected dependency fails closed (`501`) until identity provider is wired |
+| PostgreSQL connection, models, Alembic & RLS | **Implemented locally; not applied to live DB** | `ramaraju/backend` / `nikhil/db` | SQLAlchemy models (`app/db/models/auth_identity.py`), portable Alembic migration `0001_auth_identity_and_rls` (`ENABLE`/`FORCE ROW LEVEL SECURITY` + 16 policies), transaction-local `apply_rls_user_context()`, and idempotent `SqlAlchemyAuthProfileRepository` / `SqlAlchemyAuthAuditRepository`. Validated via offline SQL generation; live DB apply & RLS tests pending `TEST_DATABASE_URL` / Supabase project. |
+| Authentication & Google OAuth (JWT verifier & authz APIs) | **Verifier active; live config pending** | `ramaraju/backend` | Supabase Auth is the single identity authority. Async JWKS (`RS256`/`ES256`) + optional `HS256` verifier (`app/core/supabase_jwt.py`), `get_current_user()`, RBAC policy (`app/domain/auth_policy.py`), and `/api/v1/auth/{status,me,session,profile,permissions,logout}` fail closed until `SUPABASE_URL` & `AUTH_LIVE_ENABLED=true` (and `nikhil/db` migrations for profile/workspace persistence). |
 | AI requirement extraction & OCR & voice | **Disabled / port only** | `sanjay/ai-ml` | Protocols in `app/integrations/ports.py`; `integrations/ai/` and `integrations/documents/` remain reserved for `sanjay/ai-ml` |
 | Object storage | **Not configured / port only** | `ramaraju/backend` | Protocol & explicit unconfigured adapter in `app/integrations/storage/ports.py` |
 | Background workers (Redis/ARQ) | **Disabled** | `ramaraju/backend` | Feature-gated off until async workload warrants them |
@@ -95,14 +95,21 @@ Run from repository root:
 python scripts/check_markdown_links.py
 ```
 
-## Active Endpoints (Milestone 1)
+## Active Endpoints
 
 - `GET /health` and `GET /health/live` — process liveness (`200`)
-- `GET /api/v1/health/live` — versioned process liveness (`200`)
-- `GET /health/ready` and `GET /api/v1/health/ready` — dependency readiness (`200` when DB ping succeeds, `503` when unconfigured/unavailable)
-- `GET /api/v1/system/status` — truthful runtime capability map
-- `GET /api/v1/auth/status` — auth readiness and planned endpoint map aligned with frontend `AUTH_ENDPOINTS`
-- `POST /api/v1/visual-specs/validate` — authoritative two-pass `visual-spec-v1` JSON validator
+  - `GET /api/v1/health/live` — versioned process liveness (`200`)
+  - `GET /health/ready` and `GET /api/v1/health/ready` — dependency readiness (`200` when DB ping succeeds, `503` when unconfigured/unavailable)
+  - `GET /api/v1/system/status` — truthful runtime capability map
+  - `GET /api/v1/auth/status` — truthful Supabase Auth & persistence readiness status
+  - `GET /api/v1/auth/me` — verified Supabase user identity (protected, fails closed)
+  - `GET /api/v1/auth/session` — validated session metadata without echoing tokens (protected)
+  - `GET /api/v1/auth/profile` & `PATCH /api/v1/auth/profile` — `UserProfile` / `UserPreferences` (protected; returns `501` until `nikhil/db` migrations wired)
+  - `GET /api/v1/auth/permissions` — server-side workspace RBAC evaluation (protected; denies cross-workspace access `403`)
+  - `POST /api/v1/auth/logout` — backend logout audit acknowledgement (client completes `supabase.auth.signOut()`)
+  - `POST /api/v1/visual-specs/validate` — authoritative two-pass `visual-spec-v1` JSON validator
+
+See [AUTH_SETUP_AND_GOOGLE_OAUTH_GUIDE.md](../../docs/engineering/AUTH_SETUP_AND_GOOGLE_OAUTH_GUIDE.md), [AUTH_FRONTEND_HANDOFF.md](../../docs/engineering/AUTH_FRONTEND_HANDOFF.md), and [AUTH_DATABASE_HANDOFF.md](../../docs/api/AUTH_DATABASE_HANDOFF.md).
 
 ## Rules
 

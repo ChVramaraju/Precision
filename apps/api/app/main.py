@@ -13,6 +13,7 @@ from app.api.router import build_root_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
+from app.core.supabase_jwt import SupabaseJwtVerifier
 from app.db.session import DatabaseManager
 from app.observability.logging import configure_logging
 from app.schemas.common import ErrorEnvelope
@@ -30,6 +31,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     db_manager = DatabaseManager(resolved_settings)
+    jwt_verifier = SupabaseJwtVerifier(settings=resolved_settings)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -69,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application.state.settings = resolved_settings
     application.state.db_manager = db_manager
+    application.state.jwt_verifier = jwt_verifier
 
     # Middleware runs LIFO: add SecurityHeaders first, RequestContext next, CORS outermost
     # so even error/413/preflight responses carry consistent CORS + security headers.
@@ -88,7 +91,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_credentials=resolved_settings.cors_allow_credentials,
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-CSRF-Token"],
-            expose_headers=["X-Request-ID"],
+            expose_headers=[
+                "X-Request-ID",
+                "Content-Disposition",
+                "X-Precision-Export-Id",
+                "X-Precision-SHA256",
+                "X-Priya-Emotion",
+                "X-Priya-Speaker",
+            ],
         )
 
     register_exception_handlers(application)
