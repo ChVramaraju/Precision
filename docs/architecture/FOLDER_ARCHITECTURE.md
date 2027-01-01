@@ -1,7 +1,7 @@
 # Precision Repository and Folder Architecture
 
 ## Decision status
-Proposed monorepo layout for team review. This PR establishes the architectural boundaries and tracked directory anchors; it does not claim application modules are implemented.
+Accepted canonical folder-boundary baseline per [ADR-008](ADR-008-CANONICAL-FOLDER-BOUNDARIES.md) (accepted by the project lead on 2026-12-31). Final freeze remains pending workstream owner sign-offs in PR #2, PR #3 and PR #4, plus branch protection setup. Tracked directory anchors are documentation only and do not claim application modules are implemented.
 
 ## Architecture decision
 Use a modular monorepo with independently owned frontend, backend, database, AI and shared-contract areas. Keep deployable applications under `apps/`, reusable cross-app contracts under `packages/`, infrastructure under `infra/`, and quality assets under `tests/`.
@@ -115,7 +115,7 @@ Avoid circular imports and route-to-route calls. Domain code must not depend on 
 The API owns authoritative runtime validation. Publish OpenAPI and language-neutral examples here, then generate or validate TypeScript client types from the API contract. Do not maintain two manually drifting definitions of the same payload.
 
 ## AI and document processing
-AI orchestration is a backend integration boundary. Keep prompts, model adapters, validators and evaluation assets in the AI workstream with explicit versioning. Document parsing must be isolated from request handlers. Model output is untrusted until schema, evidence and deterministic checks pass.
+AI orchestration, model adapters and document-processing interfaces initially live behind `apps/api/app/integrations/` (`ai/` and `documents/`) inside the API modular monolith, while object storage adapters live under `apps/api/app/integrations/storage/`. Create separate worker deployables only when measured workload, scaling or isolation requirements justify them. Keep prompts, model adapters, validators and evaluation assets in the AI workstream (`sanjay/ai-ml`) with explicit versioning. Document parsing must be isolated from request handlers. Model output is untrusted until schema, evidence and deterministic checks pass.
 
 ## Database ownership
 Database migrations and persistence models live under `apps/api/app/db`; database design documentation remains under `docs/database`. Nikhil owns schema and persistence changes on `nikhil/db`, coordinated with backend contracts.
@@ -144,9 +144,9 @@ Database migrations and persistence models live under `apps/api/app/db`; databas
 | Cross-workstream integration | Team lead with all owners | `develop` |
 
 ## Implementation sequence
-1. Review and freeze this folder architecture.
-2. Create app and package skeletons with minimal configuration.
-3. Agree shared API and database contracts.
+1. Complete workstream sign-offs and branch governance to freeze ADR-008.
+2. Materialize owner-scoped README anchors across `apps/web/`, `apps/api/`, `apps/api/app/db/`, `apps/api/app/integrations/`, `packages/contracts/`, `infra/` and `tests/`.
+3. Agree shared API and database contracts under `packages/contracts/` and `docs/database/`.
 4. Implement frontend foundation first, using mocked or generated contracts only where clearly labelled.
 5. Build backend and database workstreams in parallel against frozen contracts.
 6. Integrate into `develop`, run all quality gates, and only then plan release.

@@ -1,0 +1,1251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://precision.local/contracts/schemas/visual-spec-v1.schema.json",
+  "title": "Precision Visual Preview Specification v1",
+  "description": "Strict allowlisted JSON wireframe specification (24 types total: 1 root-only 'page' and 23 nested types). Tree depth <= 8, total node count <= 120, canonical UTF-8 serialized payload <= 65536 bytes, and two-pass target_node_id reference checks are enforced authoritatively by the backend validator.",
+  "x-precision-limits": {
+    "max_depth": 8,
+    "max_nodes": 120,
+    "max_payload_bytes": 65536,
+    "max_string_length": 500
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "schema_version",
+    "title",
+    "route",
+    "root"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "schema_version": {
+      "const": "visual-spec-v1"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "route": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "root": {
+      "$ref": "#/$defs/pageNode"
+    }
+  },
+  "$defs": {
+    "pageNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+        },
+        "type": {
+          "const": "page"
+        },
+        "props": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "layout": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        },
+        "target_node_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 120,
+          "items": {
+            "$ref": "#/$defs/anyNode"
+          }
+        }
+      }
+    },
+    "anyNode": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "alert"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "message": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "tone": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "avatar"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "initials": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "size": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "badge"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "status": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "variant": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "button"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "variant": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "disabled": {
+                  "type": "boolean"
+                },
+                "href": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "pattern": "^(https?://|/[^/])"
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "card"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "subtitle": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "emphasis": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "checkbox"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "checked": {
+                  "type": "boolean"
+                },
+                "required": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "divider"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "orientation": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "footer"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "align": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "grid"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "columns": {
+                  "type": "integer"
+                },
+                "gap": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "header"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "subtitle": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "align": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "heading"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "level": {
+                  "type": "integer"
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "input"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "placeholder": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "input_type": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "required": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "list"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "ordered": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "list-item"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "meta": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "nav"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "orientation": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "section"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "subtitle": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "tone": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "select"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "options": {
+                  "type": "array",
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "placeholder": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "required": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "stack"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "direction": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "gap": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "align": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "stat"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "delta": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "table"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "columns": {
+                  "type": "array",
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "rows": {
+                  "type": "array",
+                  "maxItems": 50,
+                  "items": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "caption": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "tabs"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "active_index": {
+                  "type": "integer"
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "text"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "tone": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "muted": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "type": {
+              "const": "textarea"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "placeholder": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "rows": {
+                  "type": "integer"
+                },
+                "required": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "target_node_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-:]{0,63}$"
+            },
+            "children": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "$ref": "#/$defs/anyNode"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

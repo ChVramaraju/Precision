@@ -1,7 +1,7 @@
 # System Architecture
 
 ## Architecture style
-Start with a modular monolith for the API and a separately bounded AI/document processing layer. Split background workers only when asynchronous workloads justify the operational overhead. Avoid premature microservices.
+Start with a modular monolith for the API (`apps/api`), keeping AI orchestration, model adapters and document-processing interfaces behind `apps/api/app/integrations/` initially per [ADR-008](ADR-008-CANONICAL-FOLDER-BOUNDARIES.md). Split separately deployed background workers only when measured asynchronous workload, scaling or isolation needs justify the operational overhead. Avoid premature microservices.
 
 ## Logical layers
 1. Web experience — Next.js/React app and interactive product workspaces.

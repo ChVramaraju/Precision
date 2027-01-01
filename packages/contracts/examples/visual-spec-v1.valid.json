@@ -1,0 +1,42 @@
+{
+  "id": "page-student-dashboard",
+  "schema_version": "visual-spec-v1",
+  "title": "Student Attendance Overview",
+  "route": "/student/attendance",
+  "root": {
+    "id": "root-page",
+    "type": "page",
+    "props": {
+      "description": "Synthetic student attendance summary wireframe."
+    },
+    "children": [
+      {
+        "id": "cta-jump",
+        "type": "button",
+        "props": {
+          "label": "Jump to Summary",
+          "variant": "primary"
+        },
+        "target_node_id": "summary-card"
+      },
+      {
+        "id": "summary-card",
+        "type": "card",
+        "props": {
+          "title": "Attendance Rate",
+          "subtitle": "Current semester"
+        },
+        "children": [
+          {
+            "id": "attendance-stat",
+            "type": "stat",
+            "props": {
+              "label": "Overall",
+              "value": "92%"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

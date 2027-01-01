@@ -79,7 +79,7 @@ Six branches are planned:
 - `sanjay/ai-ml` — AI/ML and OCR.
 - `nikhil/db` — database.
 
-**Workflow:** work only on the assigned workstream branch; open a PR into `develop); review, test and integrate there. After the full application is verified in `develop`, create one final PR from `develop` to `main`. Merge that final PR only with the team lead's explicit approval. Never push or merge implementation directly into `main`.
+**Workflow:** work only on the assigned workstream branch; open a PR into `develop`; review, test and integrate there. After the full application is verified in `develop`, create one final PR from `develop` to `main`. Merge that final PR only with the team lead's explicit approval. Never push or merge implementation directly into `main`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/engineering/GIT_WORKFLOW.md](docs/engineering/GIT_WORKFLOW.md).
 
@@ -135,46 +135,31 @@ See [docs/architecture/TECH_STACK.md](docs/architecture/TECH_STACK.md) and [docs
 ## Repository map
 
 ```text
-precision/
+Precision/
 ├── apps/
 │   ├── web/                 # Next.js frontend (Sanjeeth)
-│   └── api/                 # FastAPI application (Ramaraju)
-├── services/
-│   ├── ai-engine/           # extraction, classification, evidence, models (Sanjay)
-│   ├── document-worker/     # optional PDF/OCR pipeline (Sanjay)
-│   └── background-worker/  # optional Redis/ARQ jobs
+│   └── api/                 # FastAPI modular monolith (Ramaraju)
+│       └── app/
+│           ├── api/v1/      # HTTP transport and endpoints
+│           ├── core/        # settings, security and dependency wiring
+│           ├── domain/      # framework-independent product rules
+│           ├── schemas/     # Pydantic request/response contracts
+│           ├── services/    # application use cases
+│           ├── repositories/# persistence access
+│           ├── db/          # models and migrations (Nikhil)
+│           ├── integrations/# AI/documents (Sanjay) and storage (Ramaraju) adapters
+│           ├── workers/     # conditional background jobs
+│           └── observability/
 ├── packages/
-│   ├── contracts/           # API/OpenAPI and shared contract artifacts
-│   ├── shared-schemas/      # shared JSON schemas / generated types
-│   └── design-tokens/       # shared design tokens
-├── database/
-│   ├── migrations/
-│   ├── seeds/
-│   └── policies/
+│   └── contracts/           # OpenAPI, schemas and examples
+├── infra/                   # local, deployment and monitoring assets
+├── tests/                   # cross-app E2E, contract, fixtures and evaluation
 ├── docs/
-│   ├── product/
-│   ├── architecture/
-│   ├── engineering/
-│   ├── ai/
-│   ├── database/
-│   ├── security/
-│   ├── testing/
-│   └── delivery/
-├── infra/
-│   ├── docker/
-│   └── deployment/
 ├── scripts/
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   └── workflows/
-├── .env.example
-├── AGENTS.md
-├── CONTRIBUTING.md
-├── README.md
-└── SECURITY.md
+└── .github/
 ```
 
-This is the target layout. Directories for a technology or service are added when implementation starts; unused frameworks must not be represented as implemented.
+This is the canonical target layout. Only create modules and worker processes when implementation requires them. The AI/document integration boundary stays inside the API modular monolith initially; extract a separately deployed worker only when measured workload, isolation or scaling needs justify it. Database migrations remain beside backend persistence code under `apps/api/app/db/migrations`.
 
 ## Getting started
 
@@ -203,3 +188,47 @@ Never commit secrets, API keys, service-role keys, personal data, private custom
 ## Disclosure and integrity
 
 Frameworks, APIs, models, external services, templates and AI-assisted components must be disclosed accurately in the final submission. Reused boilerplate must be identified. Only work permitted under the official event rules and build window should be represented as hackathon implementation.
+
+
+## Repository architecture
+
+The canonical modular monorepo structure is governed by [ADR-008](docs/architecture/ADR-008-CANONICAL-FOLDER-BOUNDARIES.md) (accepted by the project lead; final freeze pending workstream sign-offs and branch governance) and detailed in [Folder Architecture](docs/architecture/FOLDER_ARCHITECTURE.md). Backend and shared directories on this branch contain README anchors only — no runtime application code has been implemented. Frontend nested anchors belong on `sanjeeth/frontend` (PR #2), AI/document integration anchors belong on `sanjay/ai-ml` (PR #3), and database anchors belong on `nikhil/db` (PR #4).
+
+## Extended engineering documentation
+
+### Product and architecture
+- [Product vision](docs/product/PRODUCT_VISION.md)
+- [Screen inventory](docs/product/SCREEN_INVENTORY.md)
+- [Acceptance criteria](docs/product/ACCEPTANCE_CRITERIA.md)
+- [Scope and roadmap](docs/product/SCOPE_AND_ROADMAP.md)
+- [Architecture decisions](docs/architecture/ARCHITECTURE_DECISION_RECORDS.md)
+- [Integration architecture](docs/architecture/INTEGRATION_ARCHITECTURE.md)
+- [Deployment architecture](docs/architecture/DEPLOYMENT_ARCHITECTURE.md)
+- [Backend architecture](docs/architecture/BACKEND_ARCHITECTURE.md)
+- [API architecture](docs/architecture/API_ARCHITECTURE.md)
+
+### API, security and engineering
+- [API contracts](docs/api/API_CONTRACTS.md)
+- [Authentication and authorization](docs/api/AUTHENTICATION_AND_AUTHORIZATION.md)
+- [Error handling](docs/api/ERROR_HANDLING.md)
+- [API versioning](docs/api/API_VERSIONING.md)
+- [Threat model](docs/security/THREAT_MODEL.md)
+- [Data protection](docs/security/DATA_PROTECTION.md)
+- [File upload security](docs/security/FILE_UPLOAD_SECURITY.md)
+- [Coding standards](docs/engineering/CODING_STANDARDS.md)
+- [Observability and logging](docs/engineering/OBSERVABILITY_AND_LOGGING.md)
+
+### Testing and delivery
+- [Test cases](docs/testing/TEST_CASES.md)
+- [AI evaluation tests](docs/testing/AI_EVALUATION_TESTS.md)
+- [Security testing](docs/testing/SECURITY_TESTING.md)
+- [Release checklist](docs/testing/RELEASE_CHECKLIST.md)
+- [Implementation roadmap](docs/delivery/IMPLEMENTATION_ROADMAP.md)
+- [Team responsibilities](docs/delivery/TEAM_RESPONSIBILITIES.md)
+- [Deployment and demo](docs/delivery/DEPLOYMENT_AND_DEMO.md)
+- [Disclosures and attribution](docs/delivery/DISCLOSURES_AND_ATTRIBUTION.md)
+
+### Parallel workstream documentation
+Frontend architecture and design documentation is proposed in [PR #2](https://github.com/ChVramaraju/Precision/pull/2). AI/ML documentation is proposed in [PR #3](https://github.com/ChVramaraju/Precision/pull/3). Database documentation is proposed in [PR #4](https://github.com/ChVramaraju/Precision/pull/4). Their files will be added to the local index after those workstreams are integrated into develop.
+
+See the linked documents for proposed designs and review status. A documented capability is not considered implemented until code and verification evidence exist.
